@@ -8,16 +8,12 @@ public interface IBaiDangRepository : IRepository<BaiDang>
 {
     /// <summary>Lấy bài đăng kèm sản phẩm, người đăng, danh mục, thành phố, ảnh.</summary>
     Task<BaiDang?> GetChiTietAsync(int id);
-    Task<bool> IsSanPhamUsedByOtherBaiDangAsync(int idSanPham, int idBaiDang);
-    void RemoveWithSanPham(BaiDang baiDang, bool xoaSanPham);
-    Task<IReadOnlyCollection<string>> GetDuongDanDangSuDungAsync(
-        IReadOnlyCollection<string> duongDans);
 
     /// <summary>Lưu bài đăng và cập nhật mã tin theo ID trong cùng một transaction.</summary>
     Task AddWithGeneratedMaTinAsync(BaiDang baiDang);
 
     /// <summary>Tìm các bài ĐÃ DUYỆT, có phân trang. Bài ưu tiên (mua gói) lên đầu.</summary>
-    Task<(IReadOnlyList<BaiDang> Items, int TotalCount)> TimKiemAsync(
+    Task<(IReadOnlyList<(BaiDang BaiDang, bool LaTinUuTien)> Items, int TotalCount)> TimKiemAsync(
         int? idDanhMuc,
         int? idThanhPho,
         int? idPhuongXa,
@@ -45,7 +41,17 @@ public interface IBaiDangRepository : IRepository<BaiDang>
         int pageSize,
         Expression<Func<BaiDang, TProjection>> selector);
 
+    Task<(IReadOnlyList<TProjection> Items, int TotalCount)> DanhSachQuanTriAsync<TProjection>(
+        TrangThaiBaiDang? trangThai,
+        string? keyword,
+        int? idDanhMuc,
+        int page,
+        int pageSize,
+        Expression<Func<BaiDang, TProjection>> selector);
+
     Task<IReadOnlyDictionary<TrangThaiBaiDang, int>> ThongKeCuaToiAsync(int idNguoiDung);
+    Task<(IReadOnlyDictionary<TrangThaiBaiDang, int> ByStatus, int TodayCount)> ThongKeQuanTriAsync(
+        DateTime ngayHomNay);
 
     Task<TProjection?> GetChiTietProjectionAsync<TProjection>(
         int id,
