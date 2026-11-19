@@ -156,12 +156,14 @@ app.UseStaticFiles();
 
 app.UseCors(CorsExtensions.PolicyName);
 
+
 app.UseAuthentication();
 app.UseAuthorization();
+
 
 app.MapControllers();
 app.MapHub<ChatHub>("/hubs/chat");
 
 app.Run();
 
-public partial class Program { }
+public partial class Program { }p
