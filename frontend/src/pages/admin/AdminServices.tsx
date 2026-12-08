@@ -2,7 +2,8 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { dichVuApi } from "../../api/dichVu";
 import Icon from "../../components/common/Icon";
-import { Empty, ErrorBox, Spinner } from "../../components/common/State";
+import { Empty, ErrorBox } from "../../components/common/State";
+import AdminSkeleton from "../../components/admin/AdminSkeleton";
 import Pagination from "../../components/common/Pagination";
 import { useToast } from "../../contexts/ToastContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
@@ -131,7 +132,7 @@ export default function AdminServices() {
           <button type="button" className="btn btn-ghost btn-sm" onClick={reload}><Icon name="left" size={15} /> Làm mới</button>
         </div>
 
-        {loading && !data ? <Spinner label="Đang tải danh sách gói dịch vụ…" /> : error ? <ErrorBox message={error} onRetry={reload} /> : !data || data.length === 0 ? (
+        {loading ? <AdminSkeleton variant="table" label="Đang tải danh sách gói dịch vụ" /> : error ? <ErrorBox message={error} onRetry={reload} /> : !data || data.length === 0 ? (
           <Empty title="Chưa có gói dịch vụ" ><button type="button" className="btn btn-sm" onClick={openCreate}>Tạo gói đầu tiên</button></Empty>
         ) : filtered.length === 0 ? <Empty title="Không tìm thấy gói phù hợp" /> : (
           <>

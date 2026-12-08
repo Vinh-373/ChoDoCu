@@ -14,4 +14,5 @@ public class DanhMuc : BaseEntity // Id  <->  cột idDanhMuc
     public DanhMuc? DanhMucCha { get; set; }
     public ICollection<DanhMuc> DanhMucCons { get; set; } = new List<DanhMuc>();
     public ICollection<SanPham> SanPhams { get; set; } = new List<SanPham>();
+    public ICollection<DanhMucThuocTinh> ThuocTinhsDanhMuc { get; set; } = new List<DanhMucThuocTinh>();
 }

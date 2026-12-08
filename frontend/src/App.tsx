@@ -32,10 +32,16 @@ import ServiceCheckoutPage from "./pages/service/ServiceCheckoutPage";
 import ProfilePage from "./pages/account/ProfilePage";
 import MyPosts from "./pages/account/MyPosts";
 import ChangePassword from "./pages/account/ChangePassword";
+import AdminLoginPage from "./pages/auth/AdminLoginPage";
+import { Navigate } from "react-router-dom";
+import { useAuth } from "./contexts/AuthContext";
+import AdminProfilePage from "./pages/admin/AdminProfilePage";
 
 export default function App() {
+  const { user } = useAuth();
   return (
     <Routes>
+      <Route path="quan-tri/dang-nhap" element={user ? <Navigate to={user.role === "Admin" || user.role === "Moderator" ? "/quan-tri" : "/"} replace /> : <AdminLoginPage />} />
       <Route element={<Layout />}>
         {/* Đăng nhập / đăng ký: khung hai cột riêng, rộng tối đa 7xl */}
         <Route element={<AuthLayout />}>
@@ -75,6 +81,7 @@ export default function App() {
         <Route element={<ProtectedRoute roles={["Admin", "Moderator"]} />}>
           <Route path="quan-tri" element={<AdminLayout />}>
             <Route index element={<AdminHome />} />
+            <Route path="ho-so" element={<AdminProfilePage />} />
             <Route path="duyet-bai" element={<AdminApprove />} />
             <Route path="bai-dang/:id" element={<AdminPostReview />} />
             <Route element={<ProtectedRoute roles={["Admin"]} />}>

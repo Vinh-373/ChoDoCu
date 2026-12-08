@@ -61,10 +61,6 @@ public interface IBaiDangRepository : IRepository<BaiDang>
 
     Task<IReadOnlyList<AnhSanPham>> GetAnhSanPhamChiTietAsync(int id);
 
-    Task<IReadOnlyList<TProjection>> GetThuocTinhChiTietAsync<TProjection>(
-        int id,
-        Expression<Func<SanPhamThuocTinh, TProjection>> selector);
-
     Task TangLuotXemAsync(int id);
     Task<bool> TryDayTinAsync(int id, int idNguoiDung, DateTime now);
     Task<bool> GiaHanAsync(int id, int idNguoiDung, DateTime now, int soNgay);

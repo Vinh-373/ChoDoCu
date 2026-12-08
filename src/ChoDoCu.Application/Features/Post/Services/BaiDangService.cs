@@ -43,16 +43,9 @@ public class BaiDangService : IBaiDangService
         var sanPham = new SanPham
         {
             IdDanhMuc = request.IdDanhMuc,
-            IdHang = input.Hang?.Id,
-            IdDongSanPham = input.DongSanPham?.Id,
             TenSanPham = input.TieuDe,
             GiaTien = request.Gia,
-            MoTa = string.Empty,
-            SanPhamThuocTinhs = input.GiaTriTheoThuocTinh.Select(x => new SanPhamThuocTinh
-            {
-                IdThuocTinh = x.Key,
-                GiaTri = x.Value
-            }).ToList()
+            MoTa = string.Empty
         };
 
         var baiDang = new BaiDang
@@ -118,7 +111,6 @@ public class BaiDangService : IBaiDangService
                 !string.Equals(baiDang.TieuDe, input.TieuDe, StringComparison.Ordinal)
                 || baiDang.Gia != request.Gia
                 || baiDang.IdDanhMuc != request.IdDanhMuc
-                || ThuocTinhsDaThayDoi(baiDang, input.GiaTriTheoThuocTinh)
                 || HinhAnhsDaThayDoi(baiDang, request.DanhSachHinhAnh);
 
             baiDang.TieuDe = input.TieuDe;
@@ -141,12 +133,9 @@ public class BaiDangService : IBaiDangService
             baiDang.NgayCapNhat = DateTime.Now;
 
             baiDang.SanPham.IdDanhMuc = request.IdDanhMuc;
-            baiDang.SanPham.IdHang = input.Hang?.Id;
-            baiDang.SanPham.IdDongSanPham = input.DongSanPham?.Id;
             baiDang.SanPham.TenSanPham = input.TieuDe;
             baiDang.SanPham.GiaTien = request.Gia;
 
-            CapNhatThuocTinhs(baiDang.SanPham, input.GiaTriTheoThuocTinh);
             CapNhatHinhAnhs(baiDang, request.DanhSachHinhAnh);
 
             if (coThayDoiCanDuyetLai)
@@ -222,42 +211,9 @@ public class BaiDangService : IBaiDangService
             throw new DomainException("Vui lòng nhập đầy đủ các thuộc tính bắt buộc của danh mục.");
         }
 
-        var thuocTinhHang = thuocTinhsDanhMuc.FirstOrDefault(x =>
-            string.Equals(x.TenThuocTinh, "Hãng xe", StringComparison.OrdinalIgnoreCase));
-        var thuocTinhDong = thuocTinhsDanhMuc.FirstOrDefault(x =>
-            string.Equals(x.TenThuocTinh, "Dòng xe", StringComparison.OrdinalIgnoreCase)
-            || (thuocTinhHang is not null && x.IdThuocTinhCha == thuocTinhHang.Id));
-
-        Hang? hang = null;
-        if (thuocTinhHang is not null && giaTriTheoThuocTinh.TryGetValue(thuocTinhHang.Id, out var giaTriHang))
-        {
-            if (!int.TryParse(giaTriHang, out var idHang))
-                throw new DomainException("Giá trị hãng xe không hợp lệ.");
-
-            hang = (await _uow.DanhMucs.GetHangsDanhMucAsync(request.IdDanhMuc))
-                .FirstOrDefault(x => x.Id == idHang)
-                ?? throw new DomainException("Hãng xe không thuộc danh mục đã chọn.");
-        }
-
-        DongSanPham? dongSanPham = null;
-        if (thuocTinhDong is not null && giaTriTheoThuocTinh.TryGetValue(thuocTinhDong.Id, out var giaTriDong))
-        {
-            if (hang is null)
-                throw new DomainException("Cần chọn hãng xe trước khi chọn dòng xe.");
-            if (!int.TryParse(giaTriDong, out var idDongSanPham))
-                throw new DomainException("Giá trị dòng xe không hợp lệ.");
-
-            dongSanPham = (await _uow.DanhMucs.GetDongSanPhamsDanhMucAsync(request.IdDanhMuc, hang.Id))
-                .FirstOrDefault(x => x.Id == idDongSanPham)
-                ?? throw new DomainException("Dòng xe không thuộc hãng xe đã chọn.");
-        }
-
         foreach (var (idThuocTinh, giaTri) in giaTriTheoThuocTinh)
         {
             var thuocTinh = thuocTinhTheoId[idThuocTinh];
-            if (thuocTinh.Id == thuocTinhHang?.Id || thuocTinh.Id == thuocTinhDong?.Id)
-                continue;
-
             if (thuocTinh.DanhSachGiaTriLuaChon.Count > 0
                 && !thuocTinh.DanhSachGiaTriLuaChon.Contains(giaTri, StringComparer.OrdinalIgnoreCase))
             {
@@ -268,20 +224,10 @@ public class BaiDangService : IBaiDangService
         var tieuDe = request.TieuDe?.Trim();
         if (string.IsNullOrWhiteSpace(tieuDe))
         {
-            var thuocTinhNam = thuocTinhsDanhMuc.FirstOrDefault(x =>
-                string.Equals(x.TenThuocTinh, "Năm sản xuất", StringComparison.OrdinalIgnoreCase));
-            if (hang is null || dongSanPham is null || thuocTinhNam is null
-                || !giaTriTheoThuocTinh.TryGetValue(thuocTinhNam.Id, out var namSanXuat))
+            throw new ValidationException(new[]
             {
-                throw new ValidationException(new[]
-                {
-                    new ValidationFailure(nameof(TaoBaiDangRequest.TieuDe), "Vui lòng nhập tiêu đề tin đăng.")
-                });
-            }
-
-            tieuDe = $"{hang.TenHang} {dongSanPham.TenDongSanPham} {namSanXuat}".Trim();
-            if (tieuDe.Length > 70)
-                throw new DomainException("Tiêu đề tự tạo vượt quá 70 ký tự.");
+                new ValidationFailure(nameof(TaoBaiDangRequest.TieuDe), "Vui lòng nhập tiêu đề tin đăng.")
+            });
         }
 
         PhuongXa? phuongXa = null;
@@ -296,8 +242,6 @@ public class BaiDangService : IBaiDangService
         return new BaiDangInput(
             thanhPho,
             phuongXa,
-            hang,
-            dongSanPham,
             tieuDe,
             request.DiaChiChiTiet?.Trim() ?? string.Empty,
             giaTriTheoThuocTinh);
@@ -353,17 +297,6 @@ public class BaiDangService : IBaiDangService
         });
     }
 
-    private static bool ThuocTinhsDaThayDoi(
-        BaiDang baiDang,
-        IReadOnlyDictionary<int, string> thuocTinhsMoi)
-    {
-        var thuocTinhsCu = baiDang.SanPham.SanPhamThuocTinhs
-            .ToDictionary(x => x.IdThuocTinh, x => x.GiaTri);
-        return thuocTinhsCu.Count != thuocTinhsMoi.Count
-            || thuocTinhsCu.Any(x => !thuocTinhsMoi.TryGetValue(x.Key, out var value)
-                || !string.Equals(x.Value, value, StringComparison.Ordinal));
-    }
-
     private static bool HinhAnhsDaThayDoi(
         BaiDang baiDang,
         IReadOnlyList<TaoBaiDangHinhAnhRequest> hinhAnhsMoi)
@@ -375,33 +308,6 @@ public class BaiDangService : IBaiDangService
                 !string.Equals(old.DuongDan, hinhAnhsMoi[index].DuongDan, StringComparison.Ordinal)
                 || old.LaVideo != hinhAnhsMoi[index].LaVideo
                 || old.LaAnhBia != hinhAnhsMoi[index].LaAnhBia).Any();
-    }
-
-    private static void CapNhatThuocTinhs(
-        SanPham sanPham,
-        IReadOnlyDictionary<int, string> thuocTinhsMoi)
-    {
-        var thuocTinhsCu = sanPham.SanPhamThuocTinhs.ToDictionary(x => x.IdThuocTinh);
-        foreach (var thuocTinhCu in sanPham.SanPhamThuocTinhs.ToList())
-        {
-            if (thuocTinhsMoi.TryGetValue(thuocTinhCu.IdThuocTinh, out var giaTriMoi))
-                thuocTinhCu.GiaTri = giaTriMoi;
-            else
-                sanPham.SanPhamThuocTinhs.Remove(thuocTinhCu);
-        }
-
-        foreach (var (idThuocTinh, giaTri) in thuocTinhsMoi)
-        {
-            if (!thuocTinhsCu.ContainsKey(idThuocTinh))
-            {
-                sanPham.SanPhamThuocTinhs.Add(new SanPhamThuocTinh
-                {
-                    IdSanPham = sanPham.Id,
-                    IdThuocTinh = idThuocTinh,
-                    GiaTri = giaTri
-                });
-            }
-        }
     }
 
     private static void CapNhatHinhAnhs(
@@ -439,8 +345,6 @@ public class BaiDangService : IBaiDangService
     private sealed record BaiDangInput(
         ThanhPho ThanhPho,
         PhuongXa? PhuongXa,
-        Hang? Hang,
-        DongSanPham? DongSanPham,
         string TieuDe,
         string DiaChiChiTiet,
         IReadOnlyDictionary<int, string> GiaTriTheoThuocTinh);
@@ -500,13 +404,7 @@ public class BaiDangService : IBaiDangService
         var anhBia = hinhAnhs.FirstOrDefault(h => h.LaAnhBia)?.DuongDan
             ?? hinhAnhs.FirstOrDefault()?.DuongDan
             ?? anhSanPhams.FirstOrDefault()?.Url;
-        var thuocTinhs = await _uow.BaiDangs.GetThuocTinhChiTietAsync(
-            id,
-            t => new BaiDangThuocTinhProjection(
-                t.ThuocTinh.TenThuocTinh,
-                t.GiaTri,
-                t.ThuocTinh.DanhSachGiaTriLuaChon,
-                t.IdThuocTinh));
+        var thuocTinhs = Array.Empty<BaiDangThuocTinhProjection>();
 
         if (idNguoiXem != baiDang.IdNguoiDung)
             await _uow.BaiDangs.TangLuotXemAsync(id);

@@ -6,7 +6,8 @@ import ReviewDecisionPanel, { type ReviewChoice } from "../../components/admin/R
 import ReviewSellerCard from "../../components/admin/ReviewSellerCard";
 import ReviewSpecs from "../../components/admin/ReviewSpecs";
 import MaterialIcon from "../../components/common/MaterialIcon";
-import { ErrorBox, Spinner } from "../../components/common/State";
+import { ErrorBox } from "../../components/common/State";
+import AdminSkeleton from "../../components/admin/AdminSkeleton";
 import PostGallery from "../../components/post/PostGallery";
 import { useToast } from "../../contexts/ToastContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
@@ -96,7 +97,7 @@ export default function AdminPostReview() {
     </Link>
   );
 
-  if (loading) return <div className="p-space-xl"><Spinner label="Đang tải bài đăng…" /></div>;
+  if (loading) return <AdminSkeleton variant="detail" label="Đang tải bài đăng" />;
   if (!post) {
     return (
       <main className="mx-auto flex w-full max-w-7xl flex-col items-start gap-space-md p-space-xl">

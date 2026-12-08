@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { baoCaoApi } from "../../api/baoCao";
 import Pagination from "../../components/common/Pagination";
-import { Empty, ErrorBox, Spinner } from "../../components/common/State";
+import { Empty, ErrorBox } from "../../components/common/State";
+import AdminSkeleton from "../../components/admin/AdminSkeleton";
 import { useToast } from "../../contexts/ToastContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useFetch } from "../../hooks/useFetch";
@@ -43,8 +44,8 @@ export default function AdminReports() {
         </select>
       </div>
 
-      {loading && !data ? (
-        <Spinner />
+      {loading ? (
+        <AdminSkeleton variant="table" label="Đang tải danh sách báo cáo" />
       ) : error ? (
         <ErrorBox message={error} onRetry={reload} />
       ) : !data || data.items.length === 0 ? (

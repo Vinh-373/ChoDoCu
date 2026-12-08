@@ -17,8 +17,8 @@ public class ApplicationDbContext : IdentityDbContext<NguoiDung, IdentityRole<in
     public DbSet<DanhMuc> DanhMucs => Set<DanhMuc>();
     public DbSet<SanPham> SanPhams => Set<SanPham>();
     public DbSet<AnhSanPham> AnhSanPhams => Set<AnhSanPham>();
-    public DbSet<ThuocTinhSanPham> ThuocTinhSanPhams => Set<ThuocTinhSanPham>();
-    public DbSet<SanPhamThuocTinh> SanPhamThuocTinhs => Set<SanPhamThuocTinh>();
+    public DbSet<ThuocTinh> ThuocTinhs => Set<ThuocTinh>();
+    public DbSet<DanhMucThuocTinh> DanhMucThuocTinhs => Set<DanhMucThuocTinh>();
     public DbSet<BaiDang> BaiDangs => Set<BaiDang>();
     public DbSet<HinhAnhBaiDang> HinhAnhBaiDangs => Set<HinhAnhBaiDang>();
     public DbSet<ThanhPho> ThanhPhos => Set<ThanhPho>();
@@ -34,8 +34,6 @@ public class ApplicationDbContext : IdentityDbContext<NguoiDung, IdentityRole<in
     public DbSet<LichSuTimKiem> LichSuTimKiems => Set<LichSuTimKiem>();
     public DbSet<Banner> Banners => Set<Banner>();
     public DbSet<Hang> Hangs => Set<Hang>();
-    public DbSet<DongSanPham> DongSanPhams => Set<DongSanPham>();
-    public DbSet<DongCuThe> DongCuThes => Set<DongCuThe>();
     public DbSet<PhuongThucThanhToan> PhuongThucThanhToans => Set<PhuongThucThanhToan>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

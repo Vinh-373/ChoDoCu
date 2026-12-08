@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { danhMucApi } from "../../api/danhMuc";
 import Icon from "../../components/common/Icon";
-import { Empty, ErrorBox, Spinner } from "../../components/common/State";
+import { Empty, ErrorBox } from "../../components/common/State";
+import AdminSkeleton from "../../components/admin/AdminSkeleton";
 import { useToast } from "../../contexts/ToastContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useFetch } from "../../hooks/useFetch";
@@ -74,8 +75,8 @@ export default function AdminCategories() {
         <button className="btn" disabled={busy}><Icon name="plus" size={16} /> Thêm</button>
       </form>
 
-      {loading && !data ? (
-        <Spinner />
+      {loading ? (
+        <AdminSkeleton variant="content" label="Đang tải cây danh mục" />
       ) : error ? (
         <ErrorBox message={error} onRetry={reload} />
       ) : !data || data.length === 0 ? (

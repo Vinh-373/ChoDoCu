@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { dichVuApi } from "../../api/dichVu";
 import Icon from "../../components/common/Icon";
 import Pagination from "../../components/common/Pagination";
-import { Empty, ErrorBox, Spinner } from "../../components/common/State";
+import { Empty, ErrorBox } from "../../components/common/State";
+import AdminSkeleton from "../../components/admin/AdminSkeleton";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useFetch } from "../../hooks/useFetch";
 import type { PhuongThucThanhToan } from "../../types";
@@ -129,12 +130,12 @@ export default function AdminPayments() {
           <label><span className="sr-only">Khoảng thời gian</span><select value={periodFilter} onChange={(event) => { setPeriodFilter(event.target.value); setPage(1); }}><option value="7">7 ngày qua</option><option value="30">30 ngày qua</option><option value="all">Tất cả thời gian</option></select></label>
         </div>
         <div className="admin-payment-api-note">
-          {methodsLoading ? <span>Đang tải phương thức thanh toán…</span> : methodsError ? <span className="is-error">Không tải được danh sách phương thức thật: {methodsError}</span> : <span><b>Phương thức thật:</b> {paymentMethods?.length ? paymentMethods.map((method) => method.tenPhuongThuc).join(", ") : "API chưa trả phương thức đang hoạt động."}</span>}
+          {methodsLoading ? <span className="admin-inline-skeleton" role="status" aria-label="Đang tải phương thức thanh toán" /> : methodsError ? <span className="is-error">Không tải được danh sách phương thức thật: {methodsError}</span> : <span><b>Phương thức thật:</b> {paymentMethods?.length ? paymentMethods.map((method) => method.tenPhuongThuc).join(", ") : "API chưa trả phương thức đang hoạt động."}</span>}
           <small>GET /api/thanh-toan/phuong-thuc</small>
         </div>
 
         {/* Bảng giao dịch mô phỏng hình mẫu. Khi backend bổ sung API admin, thay MOCK_PAYMENTS bằng dữ liệu API. */}
-        {methodsLoading && !paymentMethods ? <Spinner label="Đang tải dữ liệu thanh toán…" /> : filteredRows.length === 0 ? <Empty title="Không tìm thấy giao dịch phù hợp" /> : (
+        {methodsLoading ? <AdminSkeleton variant="table" label="Đang tải dữ liệu thanh toán" /> : filteredRows.length === 0 ? <Empty title="Không tìm thấy giao dịch phù hợp" /> : (
           <div className="admin-payment-table-scroll">
             <table className="admin-payment-table">
               <thead><tr><th><input type="checkbox" aria-label="Chọn toàn bộ giao dịch" disabled /></th><th>Mã giao dịch</th><th>Gói dịch vụ</th><th>Khách hàng / đối tác</th><th>Số tiền</th><th>Cổng / kênh TT</th><th>Thời gian</th><th>Trạng thái</th><th>Hành động</th></tr></thead>

@@ -166,4 +166,4 @@ app.MapHub<ChatHub>("/hubs/chat");
 
 app.Run();
 
-public partial class Program { }p
+public partial class Program { }

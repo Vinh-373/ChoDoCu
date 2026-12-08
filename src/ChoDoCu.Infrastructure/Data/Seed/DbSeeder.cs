@@ -21,185 +21,26 @@ public static class DbSeeder
 
         await context.Database.MigrateAsync();
 
-        // 1. Seed thành phố và phường xã
         // ===== 1. Seed Role + quyền (lưu thành claim trong AspNetRoleClaims) =====
         await SeedPhanQuyenAsync(roleManager);
 
         // ===== 2. Seed dữ liệu địa lý, danh mục, dịch vụ... =====
-        if (!await context.ThanhPhos.AnyAsync())
-        {
-            var hcm = new ThanhPho { TenThanhPho = "Hồ Chí Minh" };
-            var hn = new ThanhPho { TenThanhPho = "Hà Nội" };
+        var hcm = await GetOrCreateThanhPhoAsync(context, "Hồ Chí Minh");
+        var hn = await GetOrCreateThanhPhoAsync(context, "Hà Nội");
+        await GetOrCreatePhuongXaAsync(context, hcm.Id, "Phường Bến Nghé");
+        await GetOrCreatePhuongXaAsync(context, hcm.Id, "Phường Thảo Điền");
+        await GetOrCreatePhuongXaAsync(context, hn.Id, "Phường Hoàn Kiếm");
 
-            context.ThanhPhos.AddRange(hcm, hn);
-            await context.SaveChangesAsync();
-
-            context.PhuongXas.AddRange(
-                new PhuongXa
-                {
-                    IdThanhPho = hcm.Id,
-                    TenPhuongXa = "Phường Bến Nghé"
-                },
-                new PhuongXa
-                {
-                    IdThanhPho = hcm.Id,
-                    TenPhuongXa = "Phường Thảo Điền"
-                },
-                new PhuongXa
-                {
-                    IdThanhPho = hn.Id,
-                    TenPhuongXa = "Phường Hoàn Kiếm"
-                });
-
-            await context.SaveChangesAsync();
-        }
-
-        // 2. Seed danh mục
-        if (!await context.DanhMucs.AnyAsync())
-        {
-            var dienTu = new DanhMuc
-            {
-                TenDanhMuc = "Đồ điện tử"
-            };
-
-            var xeCo = new DanhMuc
-            {
-                TenDanhMuc = "Xe cộ"
-            };
-
-            context.DanhMucs.AddRange(dienTu, xeCo);
-            await context.SaveChangesAsync();
-
-            context.DanhMucs.AddRange(
-                new DanhMuc
-                {
-                    IdDanhMucCha = dienTu.Id,
-                    TenDanhMuc = "Điện thoại"
-                },
-                new DanhMuc
-                {
-                    IdDanhMucCha = dienTu.Id,
-                    TenDanhMuc = "Laptop"
-                },
-                new DanhMuc
-                {
-                    IdDanhMucCha = xeCo.Id,
-                    TenDanhMuc = "Xe máy"
-                });
-
-            await context.SaveChangesAsync();
-        }
+        // 2. Seed cây danh mục và thuộc tính gắn với từng danh mục con.
+        await SeedDanhMucVaThuocTinhAsync(context);
 
         // 3. Seed hãng
-        if (!await context.Hangs.AnyAsync())
+        foreach (var brandName in new[] { "Apple", "Samsung", "Dell", "Honda", "Toyota", "Yamaha", "Canon", "LG" })
         {
-            context.Hangs.AddRange(
-                new Hang { TenHang = "Apple" },
-                new Hang { TenHang = "Samsung" },
-                new Hang { TenHang = "Dell" },
-                new Hang { TenHang = "Honda" }
-            );
-
-            await context.SaveChangesAsync();
+            if (!await context.Hangs.AnyAsync(x => x.TenHang == brandName))
+                context.Hangs.Add(new Hang { TenHang = brandName });
         }
-
-        // 4. Seed dòng sản phẩm
-        if (!await context.DongSanPhams.AnyAsync())
-        {
-            var apple = await context.Hangs
-                .FirstAsync(x => x.TenHang == "Apple");
-
-            var samsung = await context.Hangs
-                .FirstAsync(x => x.TenHang == "Samsung");
-
-            var dell = await context.Hangs
-                .FirstAsync(x => x.TenHang == "Dell");
-
-            var honda = await context.Hangs
-                .FirstAsync(x => x.TenHang == "Honda");
-
-            var dienThoai = await context.DanhMucs
-                .FirstAsync(x => x.TenDanhMuc == "Điện thoại");
-
-            var laptop = await context.DanhMucs
-                .FirstAsync(x => x.TenDanhMuc == "Laptop");
-
-            var xeMay = await context.DanhMucs
-                .FirstAsync(x => x.TenDanhMuc == "Xe máy");
-
-            context.DongSanPhams.AddRange(
-                new DongSanPham
-                {
-                    TenDongSanPham = "iPhone",
-                    IdHang = apple.Id,
-                    IdDanhMuc = dienThoai.Id
-                },
-                new DongSanPham
-                {
-                    TenDongSanPham = "Galaxy S",
-                    IdHang = samsung.Id,
-                    IdDanhMuc = dienThoai.Id
-                },
-                new DongSanPham
-                {
-                    TenDongSanPham = "Laptop Dell",
-                    IdHang = dell.Id,
-                    IdDanhMuc = laptop.Id
-                },
-                new DongSanPham
-                {
-                    TenDongSanPham = "Xe máy Honda",
-                    IdHang = honda.Id,
-                    IdDanhMuc = xeMay.Id
-                }
-            );
-
-            await context.SaveChangesAsync();
-        }
-
-        // 5. Seed dòng cụ thể
-        if (!await context.DongCuThes.AnyAsync())
-        {
-            var iphone = await context.DongSanPhams
-                .FirstAsync(x => x.TenDongSanPham == "iPhone");
-
-            var galaxy = await context.DongSanPhams
-                .FirstAsync(x => x.TenDongSanPham == "Galaxy S");
-
-            var laptopDell = await context.DongSanPhams
-                .FirstAsync(x => x.TenDongSanPham == "Laptop Dell");
-
-            var xeHonda = await context.DongSanPhams
-                .FirstAsync(x => x.TenDongSanPham == "Xe máy Honda");
-
-            context.DongCuThes.AddRange(
-                new DongCuThe
-                {
-                    TenDongCuThe = "iPhone 15",
-                    IdDongSanPham = iphone.Id
-                },
-                new DongCuThe
-                {
-                    TenDongCuThe = "Galaxy S24",
-                    IdDongSanPham = galaxy.Id
-                },
-                new DongCuThe
-                {
-                    TenDongCuThe = "Dell Inspiron",
-                    IdDongSanPham = laptopDell.Id
-                },
-                new DongCuThe
-                {
-                    TenDongCuThe = "Honda Vision",
-                    IdDongSanPham = xeHonda.Id
-                }
-            );
-
-            await context.SaveChangesAsync();
-        }
-
-        await SeedThuocTinhOtoAsync(context);
-        await SeedThuocTinhDanhMucKhacAsync(context);
+        await context.SaveChangesAsync();
 
         // 6. Seed dịch vụ
         var dichVuSeeds = new[]
@@ -233,51 +74,39 @@ public static class DbSeeder
             }
         };
 
-        if (!await context.DichVus.AnyAsync())
+        foreach (var seed in dichVuSeeds)
         {
-            context.DichVus.AddRange(dichVuSeeds);
-        }
-        else
-        {
-            var dichVuNames = dichVuSeeds.Select(x => x.TenDichVu).ToArray();
-            var unconfiguredPackages = await context.DichVus
-                .Where(x => dichVuNames.Contains(x.TenDichVu) && x.LuotDang == 0 && x.LuotDay == 0)
-                .ToListAsync();
-
-            foreach (var package in unconfiguredPackages)
+            var package = await context.DichVus.FirstOrDefaultAsync(x => x.TenDichVu == seed.TenDichVu);
+            if (package is null)
             {
-                var seed = dichVuSeeds.Single(x => x.TenDichVu == package.TenDichVu);
+                context.DichVus.Add(seed);
+                continue;
+            }
+
+            if (package.LuotDang == 0 && package.LuotDay == 0)
+            {
                 package.LuotDang = seed.LuotDang;
                 package.LuotDay = seed.LuotDay;
             }
         }
 
         // 7. Seed phương thức thanh toán
-        if (!await context.PhuongThucThanhToans.AnyAsync())
+        foreach (var methodName in new[] { "VNPay", "Momo", "Chuyển khoản" })
         {
-            context.PhuongThucThanhToans.AddRange(
-                new PhuongThucThanhToan
-                {
-                    TenPhuongThuc = "VNPay"
-                },
-                new PhuongThucThanhToan
-                {
-                    TenPhuongThuc = "Momo"
-                },
-                new PhuongThucThanhToan
-                {
-                    TenPhuongThuc = "Chuyển khoản"
-                }
-            );
+            if (!await context.PhuongThucThanhToans.AnyAsync(x => x.TenPhuongThuc == methodName))
+                context.PhuongThucThanhToans.Add(new PhuongThucThanhToan { TenPhuongThuc = methodName });
         }
 
-        // Banner (HinhAnh là đường dẫn giả lập — thay bằng ảnh thật trong wwwroot/uploads/banners/)
-        if (!await context.Set<Banner>().AnyAsync())
+        // Banner dùng ảnh mẫu để có dữ liệu hiển thị sẵn ở trang quản trị.
+        foreach (var banner in new[]
         {
-            context.Set<Banner>().AddRange(
-                new Banner { HinhAnh = "/uploads/banners/banner-trang-chu-1.jpg", ViTri = "TrangChu", TrangThai = "HoatDong" },
-                new Banner { HinhAnh = "/uploads/banners/banner-trang-chu-2.jpg", ViTri = "TrangChu", TrangThai = "HoatDong" },
-                new Banner { HinhAnh = "/uploads/banners/banner-sidebar.jpg", ViTri = "Sidebar", TrangThai = "HoatDong" });
+            new Banner { HinhAnh = "/uploads/banners/banner-trang-chu-1.jpg", ViTri = "TrangChu", TrangThai = "HoatDong" },
+            new Banner { HinhAnh = "/uploads/banners/banner-trang-chu-2.jpg", ViTri = "TrangChu", TrangThai = "HoatDong" },
+            new Banner { HinhAnh = "/uploads/banners/banner-sidebar.jpg", ViTri = "Sidebar", TrangThai = "HoatDong" }
+        })
+        {
+            if (!await context.Set<Banner>().AnyAsync(x => x.HinhAnh == banner.HinhAnh))
+                context.Set<Banner>().Add(banner);
         }
 
         await context.SaveChangesAsync();
@@ -322,6 +151,7 @@ public static class DbSeeder
         if (!string.Equals(configuration["Seed:DemoData"], "false", StringComparison.OrdinalIgnoreCase))
         {
             await SeedDemoAsync(context, userManager, configuration);
+            await SeedExtendedSampleDataAsync(context, userManager, configuration);
         }
     }
 
@@ -362,36 +192,15 @@ public static class DbSeeder
         var nguoiMua = await TaoNguoiDungAsync(userManager, "nguoimua@chodocu.local", "Phạm Minh Dũng",
             "0944444444", "Nam", new DateTime(1998, 12, 1), hcm.Id, thaoDien.Id, demoPassword);
 
-        // ----- 4.2 Hãng / Dòng sản phẩm / Dòng cụ thể -----
-        var apple = new Hang { TenHang = "Apple" };
-        var samsung = new Hang { TenHang = "Samsung" };
-        var dell = new Hang { TenHang = "Dell" };
-        var honda = new Hang { TenHang = "Honda" };
-        context.Set<Hang>().AddRange(apple, samsung, dell, honda);
-        await context.SaveChangesAsync();
-
-        var dongIphone = new DongSanPham { TenDongSanPham = "iPhone", IdHang = apple.Id, IdDanhMuc = dmDienThoai.Id };
-        var dongGalaxyS = new DongSanPham { TenDongSanPham = "Galaxy S", IdHang = samsung.Id, IdDanhMuc = dmDienThoai.Id };
-        var dongXps = new DongSanPham { TenDongSanPham = "XPS", IdHang = dell.Id, IdDanhMuc = dmLaptop.Id };
-        var dongVision = new DongSanPham { TenDongSanPham = "Vision", IdHang = honda.Id, IdDanhMuc = dmXeMay.Id };
-        var dongWave = new DongSanPham { TenDongSanPham = "Wave", IdHang = honda.Id, IdDanhMuc = dmXeMay.Id };
-        context.Set<DongSanPham>().AddRange(dongIphone, dongGalaxyS, dongXps, dongVision, dongWave);
-        await context.SaveChangesAsync();
-
-        var ctIphone13 = new DongCuThe { TenDongCuThe = "iPhone 13", IdDongSanPham = dongIphone.Id };
-        var ctIphone14Pro = new DongCuThe { TenDongCuThe = "iPhone 14 Pro", IdDongSanPham = dongIphone.Id };
-        var ctS22Ultra = new DongCuThe { TenDongCuThe = "Galaxy S22 Ultra", IdDongSanPham = dongGalaxyS.Id };
-        var ctXps13 = new DongCuThe { TenDongCuThe = "XPS 13 9310", IdDongSanPham = dongXps.Id };
-        var ctVision = new DongCuThe { TenDongCuThe = "Vision 2023", IdDongSanPham = dongVision.Id };
-        var ctWaveAlpha = new DongCuThe { TenDongCuThe = "Wave Alpha 110", IdDongSanPham = dongWave.Id };
-        context.Set<DongCuThe>().AddRange(ctIphone13, ctIphone14Pro, ctS22Ultra, ctXps13, ctVision, ctWaveAlpha);
-        await context.SaveChangesAsync();
-
-        // ----- 4.3 Sản phẩm + Bài đăng + Ảnh -----
+        // ----- 4.2 Sản phẩm + Bài đăng + Ảnh -----
         // ChoDoCu: mỗi bài đăng gắn đúng 1 sản phẩm (quan hệ 1-1).
+        var apple = await context.Hangs.FirstAsync(x => x.TenHang == "Apple");
+        var samsung = await context.Hangs.FirstAsync(x => x.TenHang == "Samsung");
+        var dell = await context.Hangs.FirstAsync(x => x.TenHang == "Dell");
+        var honda = await context.Hangs.FirstAsync(x => x.TenHang == "Honda");
         var baiDangs = new List<BaiDang>
         {
-            TaoBaiDang(nguoiBan1.Id, dmDienThoai.Id, apple.Id, dongIphone.Id, ctIphone13.Id,
+            TaoBaiDang(nguoiBan1.Id, dmDienThoai.Id, apple.Id,
                 tenSp: "iPhone 13 128GB", gia: 11_500_000m,
                 moTa: "Máy zin, pin 89%, không trầy xước, đầy đủ hộp và cáp sạc.",
                 tieuDe: "Bán iPhone 13 128GB màu xanh, pin 89%",
@@ -401,7 +210,7 @@ public static class DbSeeder
                 ngayDang: now.AddDays(-5), trangThai: TrangThaiBaiDang.DaDuyet,
                 anh: new[] { "/uploads/seed/iphone13-1.jpg", "/uploads/seed/iphone13-2.jpg" }),
 
-            TaoBaiDang(nguoiBan1.Id, dmDienThoai.Id, samsung.Id, dongGalaxyS.Id, ctS22Ultra.Id,
+            TaoBaiDang(nguoiBan1.Id, dmDienThoai.Id, samsung.Id,
                 tenSp: "Samsung Galaxy S22 Ultra 256GB", gia: 13_900_000m,
                 moTa: "Bản 256GB, kèm bút S-Pen, màn hình không ám, còn bảo hành chính hãng.",
                 tieuDe: "Galaxy S22 Ultra 256GB còn bảo hành",
@@ -412,7 +221,7 @@ public static class DbSeeder
                 anh: new[] { "/uploads/seed/s22ultra-1.jpg", "/uploads/seed/s22ultra-2.jpg" }),
 
             // Bài VIP: có dịch vụ + ưu tiên
-            TaoBaiDang(nguoiBan2.Id, dmLaptop.Id, dell.Id, dongXps.Id, ctXps13.Id,
+            TaoBaiDang(nguoiBan2.Id, dmLaptop.Id, dell.Id,
                 tenSp: "Dell XPS 13 9310 i7 16GB 512GB", gia: 16_500_000m,
                 moTa: "Core i7-1185G7, RAM 16GB, SSD 512GB, màn 13.4 inch FHD+, pin tốt.",
                 tieuDe: "Dell XPS 13 9310 i7/16GB/512GB mỏng nhẹ",
@@ -423,7 +232,7 @@ public static class DbSeeder
                 idDichVu: dvVip.Id, uuTien: now,
                 anh: new[] { "/uploads/seed/xps13-1.jpg", "/uploads/seed/xps13-2.jpg", "/uploads/seed/xps13-3.jpg" }),
 
-            TaoBaiDang(nguoiBan2.Id, dmDienThoai.Id, apple.Id, dongIphone.Id, ctIphone14Pro.Id,
+            TaoBaiDang(nguoiBan2.Id, dmDienThoai.Id, apple.Id,
                 tenSp: "iPhone 14 Pro 256GB", gia: 20_900_000m,
                 moTa: "Màu tím Deep Purple, 256GB, pin 92%, máy lock/quốc tế đã kiểm tra.",
                 tieuDe: "iPhone 14 Pro 256GB tím, pin 92%",
@@ -433,7 +242,7 @@ public static class DbSeeder
                 ngayDang: now.AddDays(-1), trangThai: TrangThaiBaiDang.DaDuyet,
                 anh: new[] { "/uploads/seed/iphone14pro-1.jpg", "/uploads/seed/iphone14pro-2.jpg" }),
 
-            TaoBaiDang(nguoiBan3.Id, dmXeMay.Id, honda.Id, dongVision.Id, ctVision.Id,
+            TaoBaiDang(nguoiBan3.Id, dmXeMay.Id, honda.Id,
                 tenSp: "Honda Vision 2023", gia: 28_000_000m,
                 moTa: "Xe chạy 6.000km, chính chủ, biển số TP.HCM, giấy tờ đầy đủ.",
                 tieuDe: "Honda Vision 2023 chính chủ, đi 6.000km",
@@ -444,7 +253,7 @@ public static class DbSeeder
                 anh: new[] { "/uploads/seed/vision-1.jpg", "/uploads/seed/vision-2.jpg" }),
 
             // Bài đang chờ duyệt — để test chức năng duyệt/từ chối của Admin
-            TaoBaiDang(nguoiBan3.Id, dmXeMay.Id, honda.Id, dongWave.Id, ctWaveAlpha.Id,
+            TaoBaiDang(nguoiBan3.Id, dmXeMay.Id, honda.Id,
                 tenSp: "Honda Wave Alpha 110", gia: 9_500_000m,
                 moTa: "Xe số bền bỉ, tiết kiệm xăng, máy êm, giấy tờ hợp lệ.",
                 tieuDe: "Honda Wave Alpha 110 giá rẻ",
@@ -560,8 +369,196 @@ public static class DbSeeder
         await context.SaveChangesAsync();
     }
 
+    private static async Task SeedExtendedSampleDataAsync(
+        ApplicationDbContext context,
+        UserManager<NguoiDung> userManager,
+        IConfiguration configuration)
+    {
+        var hcm = await context.ThanhPhos.FirstAsync(x => x.TenThanhPho == "Hồ Chí Minh");
+        var hn = await context.ThanhPhos.FirstAsync(x => x.TenThanhPho == "Hà Nội");
+        var benNghe = await context.PhuongXas.FirstAsync(x => x.TenPhuongXa == "Phường Bến Nghé");
+        var thaoDien = await context.PhuongXas.FirstAsync(x => x.TenPhuongXa == "Phường Thảo Điền");
+        var hoanKiem = await context.PhuongXas.FirstAsync(x => x.TenPhuongXa == "Phường Hoàn Kiếm");
+        var password = configuration["Seed:DemoPassword"] ?? "User@123";
+
+        // Bảo đảm người dùng demo tồn tại ngay cả khi database đã có bài đăng trước đó.
+        var buyers = new[]
+        {
+            await TaoNguoiDungAsync(userManager, "nguoiban1@chodocu.local", "Nguyễn Văn An", "0911111111", "Nam", new DateTime(1995, 5, 12), hcm.Id, thaoDien.Id, password),
+            await TaoNguoiDungAsync(userManager, "nguoiban2@chodocu.local", "Trần Thị Bình", "0922222222", "Nữ", new DateTime(1993, 9, 20), hn.Id, hoanKiem.Id, password),
+            await TaoNguoiDungAsync(userManager, "nguoiban3@chodocu.local", "Lê Hoàng Cường", "0933333333", "Nam", new DateTime(1990, 3, 8), hcm.Id, benNghe.Id, password),
+            await TaoNguoiDungAsync(userManager, "nguoimua@chodocu.local", "Phạm Minh Dũng", "0944444444", "Nam", new DateTime(1998, 12, 1), hcm.Id, thaoDien.Id, password)
+        };
+
+        var year = DateTime.Today.Year;
+        var annualUsers = new List<NguoiDung>();
+        for (var month = 1; month <= 12; month++)
+        {
+            var city = month % 2 == 0 ? hn : hcm;
+            var locality = month % 2 == 0 ? hoanKiem : benNghe;
+            annualUsers.Add(await TaoNguoiDungAsync(
+                userManager,
+                $"seed.thanhvien.{year}.{month:D2}@chodocu.local",
+                $"Thành viên mẫu {month:D2}/{year}",
+                $"098{year % 100:D2}{month:D2}0000",
+                month % 2 == 0 ? "Nữ" : "Nam",
+                new DateTime(1990 + month % 15, month, 1),
+                city.Id,
+                locality.Id,
+                password,
+                new DateTime(year, month, 1)));
+        }
+
+        var categories = new[]
+        {
+            await context.DanhMucs.FirstAsync(x => x.TenDanhMuc == "Điện thoại"),
+            await context.DanhMucs.FirstAsync(x => x.TenDanhMuc == "Laptop"),
+            await context.DanhMucs.FirstAsync(x => x.TenDanhMuc == "Xe máy"),
+            await context.DanhMucs.FirstAsync(x => x.TenDanhMuc == "Ô tô")
+        };
+        var brands = await context.Hangs.OrderBy(x => x.Id).ToListAsync();
+        var services = await context.DichVus.OrderBy(x => x.Id).ToListAsync();
+        var paymentMethods = await context.PhuongThucThanhToans.OrderBy(x => x.Id).ToListAsync();
+        if (brands.Count == 0 || services.Count == 0 || paymentMethods.Count == 0)
+            throw new InvalidOperationException("Không đủ dữ liệu tham chiếu để tạo dữ liệu mẫu theo tháng.");
+
+        var monthlyPosts = new List<BaiDang>();
+        for (var month = 1; month <= 12; month++)
+        {
+            var marker = $"[SEED-ANNUAL-{year}-{month:D2}]";
+            var post = await context.BaiDangs.FirstOrDefaultAsync(x => x.TieuDe == marker);
+            if (post is null)
+            {
+                var date = new DateTime(year, month, 1, 12, 0, 0);
+                var category = categories[(month - 1) % categories.Length];
+                var owner = annualUsers[month - 1];
+                var city = month % 2 == 0 ? hn : hcm;
+                var locality = month % 2 == 0 ? hoanKiem : benNghe;
+                var brand = brands[(month - 1) % brands.Count];
+                var isPending = month == DateTime.Today.Month;
+                var status = isPending ? TrangThaiBaiDang.ChoDuyet : TrangThaiBaiDang.DaDuyet;
+                post = TaoBaiDang(
+                    owner.Id,
+                    category.Id,
+                    brand.Id,
+                    tenSp: $"Sản phẩm mẫu tháng {month:D2}/{year}",
+                    gia: 2_500_000m + month * 475_000m,
+                    moTa: $"Mô tả dữ liệu mẫu cho tháng {month:D2}/{year}.",
+                    tieuDe: marker,
+                    noiDung: $"Bài đăng dữ liệu mẫu theo tháng {month:D2}/{year}, dùng để kiểm tra thống kê quản trị.",
+                    thanhPho: city.Id,
+                    phuongXa: locality.Id,
+                    diaChi: $"{locality.TenPhuongXa}, {city.TenThanhPho}",
+                    diaChiChiTiet: $"Số {month} Đường Mẫu",
+                    ngayDang: date,
+                    trangThai: status,
+                    anh: [$"/uploads/seed/annual-{year}-{month:D2}.jpg"]);
+                post.HinhAnhBaiDangs.Add(new HinhAnhBaiDang
+                {
+                    DuongDan = $"/uploads/seed/annual-{year}-{month:D2}.jpg",
+                    LaAnhBia = true,
+                    ThuTu = 0
+                });
+                context.BaiDangs.Add(post);
+                await context.SaveChangesAsync();
+            }
+
+            monthlyPosts.Add(post);
+            var reportMarker = $"{marker} Báo cáo mẫu";
+            if (!await context.BaoCaos.AnyAsync(x => x.NoiDung == reportMarker))
+            {
+                context.BaoCaos.Add(new BaoCao
+                {
+                    IdNguoiDung = buyers[3].Id,
+                    IdBaiDang = post.Id,
+                    NoiDung = reportMarker,
+                    NgayTao = new DateTime(year, month, 2, 10, 0, 0),
+                    TrangThai = month % 3 == 0 ? "DaXuLy" : "ChoXuLy"
+                });
+            }
+
+            var paymentMarker = $"SEED-{year}{month:D2}-PAYMENT";
+            if (!await context.ThanhToans.AnyAsync(x => x.MaGiaoDichNgoai == paymentMarker))
+            {
+                var service = services[(month - 1) % services.Count];
+                var state = (month % 3) switch
+                {
+                    0 => TrangThaiThanhToan.ThatBai,
+                    1 => TrangThaiThanhToan.ThanhCong,
+                    _ => TrangThaiThanhToan.ChoXuLy
+                };
+                var transactionDate = new DateTime(year, month, 3, 14, 30, 0);
+                var purchase = new MuaDichVu
+                {
+                    IdDichVu = service.Id,
+                    IdNguoiDung = annualUsers[(month + 3) % annualUsers.Count].Id,
+                    NgayMua = transactionDate,
+                    NgayHetHan = state == TrangThaiThanhToan.ThanhCong ? transactionDate.AddDays(service.ThoiGianDichVu) : null,
+                    TrangThai = state
+                };
+                purchase.ThanhToans.Add(new ThanhToan
+                {
+                    IdPhuongThucTT = paymentMethods[(month - 1) % paymentMethods.Count].Id,
+                    MaGiaoDichNgoai = paymentMarker,
+                    MaGiaoDichCongTT = $"GATEWAY-{year}{month:D2}",
+                    MaPhanHoiCongTT = state.ToString(),
+                    TongTien = service.Gia,
+                    TrangThai = state,
+                    NgayTao = transactionDate,
+                    NgayThanhToan = state == TrangThaiThanhToan.ThanhCong ? transactionDate.AddMinutes(1) : null
+                });
+                context.MuaDichVus.Add(purchase);
+            }
+        }
+
+        if (!await context.LichSuTimKiems.AnyAsync())
+        {
+            context.LichSuTimKiems.AddRange(annualUsers.Take(6).Select((user, index) => new LichSuTimKiem
+            {
+                IdNguoiDung = user.Id,
+                TuKhoa = new[] { "điện thoại", "laptop", "xe máy", "máy ảnh", "tivi", "ô tô" }[index],
+                NgayTao = new DateTime(year, index + 1, 4, 9, 0, 0)
+            }));
+        }
+
+        if (!await context.YeuThichs.AnyAsync())
+        {
+            context.YeuThichs.AddRange(monthlyPosts.Take(6).Select((post, index) => new YeuThich
+            {
+                IdNguoiDung = buyers[(index + 1) % buyers.Length].Id,
+                IdBaiDang = post.Id,
+                NgayTao = new DateTime(year, index + 1, 5, 11, 0, 0)
+            }));
+        }
+
+        if (!await context.HoiThois.AnyAsync())
+        {
+            var (userA, userB) = HoiThoai.SapXep(buyers[0].Id, buyers[3].Id);
+            var created = new DateTime(year, 1, 6, 10, 0, 0);
+            var conversation = new HoiThoai { IdNguoiDung1 = userA, IdNguoiDung2 = userB, NgayTao = created };
+            conversation.TinNhans.Add(new TinNhan { IdNguoiGui = buyers[3].Id, NoiDung = "Sản phẩm mẫu này còn không ạ?", DaXem = true, NgayTao = created });
+            conversation.TinNhans.Add(new TinNhan { IdNguoiGui = buyers[0].Id, NoiDung = "Dạ vẫn còn, bạn có thể xem hàng hôm nay.", DaXem = false, NgayTao = created.AddMinutes(8) });
+            conversation.TinNhanCuoi = created.AddMinutes(8);
+            context.HoiThois.Add(conversation);
+        }
+
+        if (!await context.ThongBaos.AnyAsync())
+        {
+            context.ThongBaos.AddRange(buyers.Select((user, index) => new ThongBao
+            {
+                IdNguoiDung = user.Id,
+                TieuDe = "Chào mừng đến với Chợ Đồ Cũ",
+                NoiDung = "Tài khoản demo đã sẵn sàng sử dụng.",
+                TrangThai = index % 2 == 0 ? "DaDoc" : "ChuaDoc",
+                NgayTao = new DateTime(year, index + 1, 7, 8, 30, 0)
+            }));
+        }
+
+        await context.SaveChangesAsync();
+    }
+
     private static BaiDang TaoBaiDang(
-        int idNguoiDung, int idDanhMuc, int idHang, int idDongSanPham, int idDongCuThe,
+        int idNguoiDung, int idDanhMuc, int idHang,
         string tenSp, decimal gia, string moTa,
         string tieuDe, string noiDung,
         int thanhPho, int? phuongXa, string diaChi, string diaChiChiTiet,
@@ -591,8 +588,6 @@ public static class DbSeeder
             {
                 IdDanhMuc = idDanhMuc,
                 IdHang = idHang,
-                IdDongSanPham = idDongSanPham,
-                IdDongCuThe = idDongCuThe,
                 TenSanPham = tenSp,
                 GiaTien = gia,
                 MoTa = moTa
@@ -608,7 +603,7 @@ public static class DbSeeder
     private static async Task<NguoiDung> TaoNguoiDungAsync(
         UserManager<NguoiDung> userManager,
         string email, string hoTen, string soDienThoai, string gioiTinh, DateTime ngaySinh,
-        int idThanhPho, int idPhuongXa, string password)
+        int idThanhPho, int idPhuongXa, string password, DateTime? ngayTao = null)
     {
         email = email.Trim().ToLowerInvariant();
         var user = await userManager.FindByEmailAsync(email);
@@ -630,7 +625,7 @@ public static class DbSeeder
                 TrangThai = TrangThaiNguoiDung.HoatDong,
                 LuotDang = 20,
                 LuotDay = 5,
-                NgayTao = DateTime.Now
+                NgayTao = ngayTao ?? DateTime.Now
             };
 
             var result = await userManager.CreateAsync(user, password);
@@ -680,286 +675,163 @@ public static class DbSeeder
         }
     }
 
-    private static async Task SeedThuocTinhOtoAsync(ApplicationDbContext context)
+    private static async Task<ThanhPho> GetOrCreateThanhPhoAsync(ApplicationDbContext context, string ten)
     {
-        var xeCo = await context.DanhMucs
-            .FirstOrDefaultAsync(x => x.IdDanhMucCha == null && x.TenDanhMuc == "Xe cộ");
-        if (xeCo is null)
-        {
-            xeCo = new DanhMuc { TenDanhMuc = "Xe cộ" };
-            context.DanhMucs.Add(xeCo);
-            await context.SaveChangesAsync();
-        }
+        var city = await context.ThanhPhos.FirstOrDefaultAsync(x => x.TenThanhPho == ten);
+        if (city is not null) return city;
 
-        var oto = await context.DanhMucs
-            .FirstOrDefaultAsync(x => x.IdDanhMucCha == xeCo.Id && x.TenDanhMuc == "Ô tô");
-        if (oto is null)
-        {
-            oto = new DanhMuc { IdDanhMucCha = xeCo.Id, TenDanhMuc = "Ô tô" };
-            context.DanhMucs.Add(oto);
-            await context.SaveChangesAsync();
-        }
-
-        var hangVaDong = new Dictionary<string, string[]>
-        {
-            ["Toyota"] = ["Vios", "Corolla Cross", "Camry", "Fortuner"],
-            ["Honda"] = ["City", "Civic", "CR-V", "HR-V"],
-            ["Hyundai"] = ["Accent", "Creta", "Tucson", "Santa Fe"],
-            ["Kia"] = ["Morning", "Seltos", "Sportage", "Carnival"],
-            ["Mazda"] = ["Mazda2", "Mazda3", "CX-5", "CX-8"],
-            ["VinFast"] = ["VF 3", "VF 5", "VF 6", "VF 8", "VF 9"]
-        };
-
-        var tenHangs = hangVaDong.Keys.ToArray();
-        var hangsHienCo = await context.Hangs
-            .Where(x => tenHangs.Contains(x.TenHang!))
-            .ToListAsync();
-        var hangTheoTen = hangsHienCo
-            .GroupBy(x => x.TenHang!)
-            .ToDictionary(x => x.Key, x => x.First());
-
-        foreach (var tenHang in tenHangs.Where(x => !hangTheoTen.ContainsKey(x)))
-        {
-            var hang = new Hang { TenHang = tenHang };
-            context.Hangs.Add(hang);
-            hangTheoTen.Add(tenHang, hang);
-        }
-
+        city = new ThanhPho { TenThanhPho = ten };
+        context.ThanhPhos.Add(city);
         await context.SaveChangesAsync();
-
-        var hangIds = hangTheoTen.Values.Select(x => x.Id).ToArray();
-        var dongHienCo = await context.DongSanPhams
-            .Where(x => x.IdDanhMuc == oto.Id && hangIds.Contains(x.IdHang))
-            .ToListAsync();
-        foreach (var (tenHang, tenDongs) in hangVaDong)
-        {
-            var hang = hangTheoTen[tenHang];
-            foreach (var tenDong in tenDongs)
-            {
-                if (dongHienCo.Any(x => x.IdHang == hang.Id && x.TenDongSanPham == tenDong))
-                    continue;
-
-                var dong = new DongSanPham
-                {
-                    TenDongSanPham = tenDong,
-                    IdHang = hang.Id,
-                    IdDanhMuc = oto.Id
-                };
-                context.DongSanPhams.Add(dong);
-                dongHienCo.Add(dong);
-            }
-        }
-
-        await context.SaveChangesAsync();
-
-        var thuocTinhsHienCo = await context.ThuocTinhSanPhams
-            .Where(x => x.IdDanhMuc == oto.Id)
-            .ToListAsync();
-        var hangXe = thuocTinhsHienCo.FirstOrDefault(x => x.TenThuocTinh == "Hãng xe");
-        if (hangXe is null)
-        {
-            hangXe = new ThuocTinhSanPham
-            {
-                IdDanhMuc = oto.Id,
-                TenThuocTinh = "Hãng xe",
-                KieuDuLieu = KieuDuLieuThuocTinh.LuaChon,
-                BatBuoc = true,
-                ThuTu = 1
-            };
-            context.ThuocTinhSanPhams.Add(hangXe);
-            thuocTinhsHienCo.Add(hangXe);
-        }
-
-        await context.SaveChangesAsync();
-
-        var thuocTinhCon = new (string Ten, KieuDuLieuThuocTinh KieuDuLieu, bool BatBuoc, int ThuTu, List<string> LuaChon)[]
-        {
-            ("Dòng xe", KieuDuLieuThuocTinh.LuaChon, true, 2, new()),
-            ("Năm sản xuất", KieuDuLieuThuocTinh.So, true, 3,
-                Enumerable.Range(2000, DateTime.Now.Year - 1999).Select(x => x.ToString()).ToList()),
-            ("Số km", KieuDuLieuThuocTinh.So, true, 4, new()),
-            ("Hộp số", KieuDuLieuThuocTinh.LuaChon, true, 5, ["Tự động", "Số sàn"]),
-            ("Nhiên liệu", KieuDuLieuThuocTinh.LuaChon, true, 6, ["Xăng", "Dầu", "Điện"]),
-            ("Số chỗ ngồi", KieuDuLieuThuocTinh.LuaChon, true, 7, ["2", "4", "5", "7", "9", "16"]),
-            ("Tình trạng", KieuDuLieuThuocTinh.LuaChon, true, 8, ["Đã sử dụng", "Mới 100%"])
-        };
-
-        var dongXe = thuocTinhsHienCo.FirstOrDefault(x => x.TenThuocTinh == "Dòng xe");
-        if (dongXe is not null && dongXe.IdThuocTinhCha != hangXe.Id)
-            dongXe.IdThuocTinhCha = hangXe.Id;
-
-        foreach (var (ten, kieuDuLieu, batBuoc, thuTu, luaChon) in thuocTinhCon)
-        {
-            if (thuocTinhsHienCo.Any(x => x.TenThuocTinh == ten))
-                continue;
-
-            context.ThuocTinhSanPhams.Add(new ThuocTinhSanPham
-            {
-                IdDanhMuc = oto.Id,
-                IdThuocTinhCha = ten == "Dòng xe" ? hangXe.Id : null,
-                TenThuocTinh = ten,
-                KieuDuLieu = kieuDuLieu,
-                BatBuoc = batBuoc,
-                ThuTu = thuTu,
-                DanhSachGiaTriLuaChon = luaChon
-            });
-        }
-
-        await context.SaveChangesAsync();
+        return city;
     }
 
-    private static async Task SeedThuocTinhDanhMucKhacAsync(ApplicationDbContext context)
+    private static async Task<PhuongXa> GetOrCreatePhuongXaAsync(ApplicationDbContext context, int idThanhPho, string ten)
     {
-        var danhMucDienTu = await context.DanhMucs
-            .FirstOrDefaultAsync(x => x.IdDanhMucCha == null && x.TenDanhMuc == "Đồ điện tử");
-        if (danhMucDienTu is null)
-        {
-            danhMucDienTu = new DanhMuc { TenDanhMuc = "Đồ điện tử" };
-            context.DanhMucs.Add(danhMucDienTu);
-            await context.SaveChangesAsync();
-        }
+        var ward = await context.PhuongXas.FirstOrDefaultAsync(x => x.IdThanhPho == idThanhPho && x.TenPhuongXa == ten);
+        if (ward is not null) return ward;
 
-        var danhMucXeCo = await context.DanhMucs
-            .FirstOrDefaultAsync(x => x.IdDanhMucCha == null && x.TenDanhMuc == "Xe cộ");
-        if (danhMucXeCo is null)
-        {
-            danhMucXeCo = new DanhMuc { TenDanhMuc = "Xe cộ" };
-            context.DanhMucs.Add(danhMucXeCo);
-            await context.SaveChangesAsync();
-        }
-
-        var danhMucTheoTen = new Dictionary<string, DanhMuc>();
-        foreach (var (ten, danhMucCha) in new[]
-        {
-            ("Laptop", danhMucDienTu),
-            ("Điện thoại", danhMucDienTu),
-            ("Xe máy", danhMucXeCo)
-        })
-        {
-            var danhMuc = await context.DanhMucs
-                .FirstOrDefaultAsync(x => x.IdDanhMucCha == danhMucCha.Id && x.TenDanhMuc == ten);
-            if (danhMuc is null)
-            {
-                danhMuc = new DanhMuc { IdDanhMucCha = danhMucCha.Id, TenDanhMuc = ten };
-                context.DanhMucs.Add(danhMuc);
-            }
-
-            danhMucTheoTen.Add(ten, danhMuc);
-        }
-
+        ward = new PhuongXa { IdThanhPho = idThanhPho, TenPhuongXa = ten };
+        context.PhuongXas.Add(ward);
         await context.SaveChangesAsync();
+        return ward;
+    }
 
-        var xeMay = danhMucTheoTen["Xe máy"];
-        var hangVaDongXeMay = new Dictionary<string, string[]>
+    private static async Task SeedDanhMucVaThuocTinhAsync(ApplicationDbContext context)
+    {
+        var cayDanhMuc = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
-            ["Honda"] = ["Vision", "Air Blade", "SH", "Wave"],
-            ["Yamaha"] = ["Exciter", "Sirius", "Grande", "NVX"],
-            ["Suzuki"] = ["Raider", "Satria"]
-        };
-        var tenHangs = hangVaDongXeMay.Keys.ToArray();
-        var hangsHienCo = await context.Hangs
-            .Where(x => tenHangs.Contains(x.TenHang!))
-            .ToListAsync();
-        var hangTheoTen = hangsHienCo
-            .GroupBy(x => x.TenHang!)
-            .ToDictionary(x => x.Key, x => x.First());
-
-        foreach (var tenHang in tenHangs.Where(x => !hangTheoTen.ContainsKey(x)))
-        {
-            var hang = new Hang { TenHang = tenHang };
-            context.Hangs.Add(hang);
-            hangTheoTen.Add(tenHang, hang);
-        }
-
-        await context.SaveChangesAsync();
-
-        var hangIds = hangTheoTen.Values.Select(x => x.Id).ToArray();
-        var dongHienCo = await context.DongSanPhams
-            .Where(x => x.IdDanhMuc == xeMay.Id && hangIds.Contains(x.IdHang))
-            .ToListAsync();
-        foreach (var (tenHang, tenDongs) in hangVaDongXeMay)
-        {
-            var hang = hangTheoTen[tenHang];
-            foreach (var tenDong in tenDongs)
-            {
-                if (dongHienCo.Any(x => x.IdHang == hang.Id && x.TenDongSanPham == tenDong))
-                    continue;
-
-                var dong = new DongSanPham
-                {
-                    TenDongSanPham = tenDong,
-                    IdHang = hang.Id,
-                    IdDanhMuc = xeMay.Id
-                };
-                context.DongSanPhams.Add(dong);
-                dongHienCo.Add(dong);
-            }
-        }
-
-        await context.SaveChangesAsync();
-
-        var thuocTinhTheoDanhMuc = new Dictionary<string, (string Ten, KieuDuLieuThuocTinh KieuDuLieu, bool BatBuoc, int ThuTu, List<string> LuaChon, string? ThuocTinhCha)[]>
-        {
-            ["Laptop"] =
-            [
-                ("Hãng", KieuDuLieuThuocTinh.LuaChon, true, 1, ["Dell", "HP", "Lenovo", "Asus", "Acer", "Apple", "MSI", "Khác"], null),
-                ("CPU", KieuDuLieuThuocTinh.LuaChon, false, 2, ["Intel Core i3", "Intel Core i5", "Intel Core i7", "Intel Core i9", "AMD Ryzen 3", "AMD Ryzen 5", "AMD Ryzen 7", "AMD Ryzen 9", "Apple M1", "Apple M2", "Apple M3", "Khác"], null),
-                ("RAM", KieuDuLieuThuocTinh.LuaChon, true, 3, ["4GB", "8GB", "16GB", "32GB", "64GB"], null),
-                ("Ổ cứng", KieuDuLieuThuocTinh.LuaChon, false, 4, ["128GB", "256GB", "512GB", "1TB", "2TB"], null),
-                ("Kích thước màn hình", KieuDuLieuThuocTinh.LuaChon, false, 5, ["13 inch", "14 inch", "15.6 inch", "16 inch", "17 inch"], null),
-                ("Tình trạng", KieuDuLieuThuocTinh.LuaChon, true, 6, ["Đã sử dụng", "Mới 100%"], null)
-            ],
-            ["Điện thoại"] =
-            [
-                ("Hãng", KieuDuLieuThuocTinh.LuaChon, true, 1, ["Apple", "Samsung", "Xiaomi", "OPPO", "vivo", "realme", "Khác"], null),
-                ("Dung lượng", KieuDuLieuThuocTinh.LuaChon, true, 2, ["64GB", "128GB", "256GB", "512GB", "1TB"], null),
-                ("Màu sắc", KieuDuLieuThuocTinh.LuaChon, false, 3, ["Đen", "Trắng", "Xanh", "Tím", "Vàng", "Bạc", "Khác"], null),
-                ("Tình trạng pin (%)", KieuDuLieuThuocTinh.So, false, 4, [], null),
-                ("Tình trạng", KieuDuLieuThuocTinh.LuaChon, true, 5, ["Đã sử dụng", "Mới 100%"], null)
-            ],
-            ["Xe máy"] =
-            [
-                ("Hãng xe", KieuDuLieuThuocTinh.LuaChon, true, 1, [], null),
-                ("Dòng xe", KieuDuLieuThuocTinh.LuaChon, true, 2, [], "Hãng xe"),
-                ("Năm sản xuất", KieuDuLieuThuocTinh.So, true, 3, [], null),
-                ("Số km", KieuDuLieuThuocTinh.So, true, 4, [], null),
-                ("Loại xe", KieuDuLieuThuocTinh.LuaChon, false, 5, ["Xe số", "Xe ga", "Xe côn tay", "Xe điện"], null),
-                ("Tình trạng", KieuDuLieuThuocTinh.LuaChon, true, 6, ["Đã sử dụng", "Mới 100%"], null)
-            ]
+            ["Đồ điện tử"] = ["Điện thoại", "Laptop", "Máy tính bảng", "Máy ảnh", "Tivi"],
+            ["Xe cộ"] = ["Xe máy", "Ô tô", "Xe đạp", "Xe tải", "Thuyền"]
         };
 
-        foreach (var (tenDanhMuc, thuocTinhs) in thuocTinhTheoDanhMuc)
+        foreach (var (tenDanhMucCha, danhMucCons) in cayDanhMuc)
         {
-            var danhMuc = danhMucTheoTen[tenDanhMuc];
-            var thuocTinhsHienCo = await context.ThuocTinhSanPhams
-                .Where(x => x.IdDanhMuc == danhMuc.Id)
-                .ToListAsync();
-            var idThuocTinhChaTheoTen = thuocTinhsHienCo
-                .GroupBy(x => x.TenThuocTinh)
-                .ToDictionary(x => x.Key, x => x.First().Id);
-
-            foreach (var (ten, kieuDuLieu, batBuoc, thuTu, luaChon, tenThuocTinhCha) in thuocTinhs)
+            var danhMucCha = await context.DanhMucs
+                .FirstOrDefaultAsync(x => x.IdDanhMucCha == null && x.TenDanhMuc == tenDanhMucCha);
+            if (danhMucCha is null)
             {
-                if (thuocTinhsHienCo.Any(x => x.TenThuocTinh == ten))
-                    continue;
-
-                var thuocTinh = new ThuocTinhSanPham
-                {
-                    IdDanhMuc = danhMuc.Id,
-                    IdThuocTinhCha = tenThuocTinhCha is not null
-                        ? idThuocTinhChaTheoTen[tenThuocTinhCha]
-                        : null,
-                    TenThuocTinh = ten,
-                    KieuDuLieu = kieuDuLieu,
-                    BatBuoc = batBuoc,
-                    ThuTu = thuTu,
-                    DanhSachGiaTriLuaChon = luaChon
-                };
-                context.ThuocTinhSanPhams.Add(thuocTinh);
+                danhMucCha = new DanhMuc { TenDanhMuc = tenDanhMucCha };
+                context.DanhMucs.Add(danhMucCha);
                 await context.SaveChangesAsync();
-                thuocTinhsHienCo.Add(thuocTinh);
-                idThuocTinhChaTheoTen.Add(ten, thuocTinh.Id);
+            }
+
+            foreach (var tenDanhMucCon in danhMucCons)
+            {
+                var danhMucCon = await context.DanhMucs.FirstOrDefaultAsync(x =>
+                    x.IdDanhMucCha == danhMucCha.Id && x.TenDanhMuc == tenDanhMucCon);
+                if (danhMucCon is null)
+                {
+                    danhMucCon = new DanhMuc
+                    {
+                        IdDanhMucCha = danhMucCha.Id,
+                        TenDanhMuc = tenDanhMucCon
+                    };
+                    context.DanhMucs.Add(danhMucCon);
+                    await context.SaveChangesAsync();
+                }
+
+                foreach (var thuocTinhSeed in LayThuocTinhSeed(tenDanhMucCon))
+                {
+                    var thuocTinhCungTen = await context.ThuocTinhs.Where(x =>
+                        x.TenThuocTinh == thuocTinhSeed.Ten
+                        && x.KieuDuLieu == thuocTinhSeed.KieuDuLieu).ToListAsync();
+                    var thuocTinh = thuocTinhCungTen.FirstOrDefault(x =>
+                        x.DanhSachGiaTriLuaChon.SequenceEqual(thuocTinhSeed.GiaTriLuaChon));
+                    if (thuocTinh is null)
+                    {
+                        thuocTinh = new ThuocTinh
+                        {
+                            TenThuocTinh = thuocTinhSeed.Ten,
+                            KieuDuLieu = thuocTinhSeed.KieuDuLieu,
+                            DanhSachGiaTriLuaChon = thuocTinhSeed.GiaTriLuaChon,
+                            BatBuoc = thuocTinhSeed.BatBuoc,
+                            ThuTu = thuocTinhSeed.ThuTu
+                        };
+                        context.ThuocTinhs.Add(thuocTinh);
+                        await context.SaveChangesAsync();
+                    }
+
+                    var daGanDanhMuc = await context.DanhMucThuocTinhs.AnyAsync(x =>
+                        x.IdDanhMuc == danhMucCon.Id && x.IdThuocTinh == thuocTinh.Id);
+                    if (!daGanDanhMuc)
+                    {
+                        context.DanhMucThuocTinhs.Add(new DanhMucThuocTinh
+                        {
+                            IdDanhMuc = danhMucCon.Id,
+                            IdThuocTinh = thuocTinh.Id
+                        });
+                    }
+                }
             }
         }
+
+        await context.SaveChangesAsync();
     }
+
+    private static (string Ten, KieuDuLieuThuocTinh KieuDuLieu, bool BatBuoc, int ThuTu, List<string> GiaTriLuaChon)[]
+        LayThuocTinhSeed(string tenDanhMuc) => tenDanhMuc switch
+        {
+            "Điện thoại" =>
+            [
+                ("Hãng", KieuDuLieuThuocTinh.LuaChon, true, 1, ["Apple", "Samsung", "Xiaomi", "Khác"]),
+                ("Dung lượng", KieuDuLieuThuocTinh.LuaChon, true, 2, ["64GB", "128GB", "256GB", "512GB"]),
+                ("Màu sắc", KieuDuLieuThuocTinh.LuaChon, false, 3, ["Đen", "Trắng", "Xanh", "Khác"])
+            ],
+            "Laptop" =>
+            [
+                ("Hãng", KieuDuLieuThuocTinh.LuaChon, true, 1, ["Dell", "HP", "Lenovo", "Apple", "Khác"]),
+                ("RAM", KieuDuLieuThuocTinh.LuaChon, true, 2, ["8GB", "16GB", "32GB"]),
+                ("Ổ cứng", KieuDuLieuThuocTinh.LuaChon, false, 3, ["256GB", "512GB", "1TB"])
+            ],
+            "Máy tính bảng" =>
+            [
+                ("Hãng", KieuDuLieuThuocTinh.LuaChon, true, 1, ["Apple", "Samsung", "Lenovo", "Khác"]),
+                ("Kích thước màn hình", KieuDuLieuThuocTinh.Text, false, 2, []),
+                ("Dung lượng", KieuDuLieuThuocTinh.LuaChon, true, 3, ["64GB", "128GB", "256GB"])
+            ],
+            "Máy ảnh" =>
+            [
+                ("Hãng", KieuDuLieuThuocTinh.LuaChon, true, 1, ["Canon", "Nikon", "Sony", "Khác"]),
+                ("Độ phân giải", KieuDuLieuThuocTinh.Text, false, 2, []),
+                ("Loại máy ảnh", KieuDuLieuThuocTinh.LuaChon, true, 3, ["DSLR", "Mirrorless", "Compact"])
+            ],
+            "Tivi" =>
+            [
+                ("Hãng", KieuDuLieuThuocTinh.LuaChon, true, 1, ["Samsung", "LG", "Sony", "Khác"]),
+                ("Kích thước", KieuDuLieuThuocTinh.LuaChon, true, 2, ["32 inch", "43 inch", "55 inch", "65 inch"]),
+                ("Độ phân giải", KieuDuLieuThuocTinh.LuaChon, false, 3, ["Full HD", "4K", "8K"])
+            ],
+            "Xe máy" =>
+            [
+                ("Hãng xe", KieuDuLieuThuocTinh.LuaChon, true, 1, ["Honda", "Yamaha", "Suzuki", "Khác"]),
+                ("Dung tích xi-lanh", KieuDuLieuThuocTinh.Text, false, 2, []),
+                ("Năm sản xuất", KieuDuLieuThuocTinh.So, true, 3, [])
+            ],
+            "Ô tô" =>
+            [
+                ("Hãng xe", KieuDuLieuThuocTinh.LuaChon, true, 1, ["Toyota", "Honda", "Hyundai", "Khác"]),
+                ("Số chỗ ngồi", KieuDuLieuThuocTinh.LuaChon, true, 2, ["4", "5", "7", "16"]),
+                ("Năm sản xuất", KieuDuLieuThuocTinh.So, true, 3, [])
+            ],
+            "Xe đạp" =>
+            [
+                ("Loại xe", KieuDuLieuThuocTinh.LuaChon, true, 1, ["Xe đạp thường", "Xe đạp điện", "Xe đạp thể thao"]),
+                ("Kích thước bánh", KieuDuLieuThuocTinh.Text, false, 2, []),
+                ("Tình trạng", KieuDuLieuThuocTinh.LuaChon, true, 3, ["Đã sử dụng", "Mới"])
+            ],
+            "Xe tải" =>
+            [
+                ("Tải trọng", KieuDuLieuThuocTinh.Text, true, 1, []),
+                ("Hãng xe", KieuDuLieuThuocTinh.LuaChon, true, 2, ["Isuzu", "Hino", "Thaco", "Khác"]),
+                ("Năm sản xuất", KieuDuLieuThuocTinh.So, false, 3, [])
+            ],
+            "Thuyền" =>
+            [
+                ("Loại phương tiện", KieuDuLieuThuocTinh.LuaChon, true, 1, ["Thuyền", "Ca nô", "Xuồng"]),
+                ("Chất liệu", KieuDuLieuThuocTinh.Text, false, 2, []),
+                ("Chiều dài", KieuDuLieuThuocTinh.Text, false, 3, [])
+            ],
+            _ => []
+        };
 }

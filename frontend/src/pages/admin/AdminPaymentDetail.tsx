@@ -1,7 +1,8 @@
 import { Link, useParams } from "react-router-dom";
 import { dichVuApi } from "../../api/dichVu";
 import Icon from "../../components/common/Icon";
-import { Empty, Spinner } from "../../components/common/State";
+import { Empty } from "../../components/common/State";
+import AdminSkeleton from "../../components/admin/AdminSkeleton";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useFetch } from "../../hooks/useFetch";
 import { formatDateTime } from "../../utils/format";
@@ -37,7 +38,7 @@ export default function AdminPaymentDetail() {
     createdAt: new Date(Date.now() - sample.minutesAgo * 60_000).toISOString(),
   } : null;
 
-  if (methodsLoading && !methods) return <div className="admin-payment-detail-state"><Spinner label="Đang tải chi tiết giao dịch…" /></div>;
+  if (methodsLoading && !methods) return <div className="admin-payment-detail-state"><AdminSkeleton variant="detail" label="Đang tải chi tiết giao dịch" /></div>;
   if (!payment) return <div className="admin-payment-detail-state"><Empty title="Không tìm thấy giao dịch minh họa"><Link to="/quan-tri/thanh-toan">Quay lại danh sách giao dịch</Link></Empty></div>;
 
   // Thông tin cá nhân bổ sung bên dưới được dựng để khớp mẫu giao diện; backend chưa có endpoint admin trả hồ sơ theo giao dịch.

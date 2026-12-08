@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import Icon, { type IconName } from "../common/Icon";
 
@@ -17,6 +17,7 @@ const items: Item[] = [
 
 export default function AdminLayout() {
   const { isAdmin } = useAuth();
+  const location = useLocation();
   return (
     // Khung quản trị full-width riêng: sidebar điều hướng và vùng nội dung theo route hiện tại.
     <div className="admin-shell">
@@ -31,7 +32,7 @@ export default function AdminLayout() {
         </div>
         <div className="admin-sidebar-tip"><Icon name="shield" size={18} /><span><b>Hướng dẫn duyệt</b><small>Kiểm tra nội dung, liên hệ và bằng chứng trước khi xử lý bài đăng.</small></span></div>
       </aside>
-      <section className="admin-main"><Outlet /></section>
+      <section className="admin-main"><div className="admin-route-content" key={location.pathname}><Outlet /></div></section>
     </div>
   );
 }

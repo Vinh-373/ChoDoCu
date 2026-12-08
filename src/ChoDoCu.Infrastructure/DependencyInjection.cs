@@ -7,6 +7,7 @@ using ChoDoCu.Infrastructure.Repositories;
 using ChoDoCu.Infrastructure.Services;
 using ChoDoCu.Infrastructure.Services.Payments;
 using ChoDoCu.Application.Features.Payment.Interfaces;
+using ChoDoCu.Application.Features.Dashboard.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -59,6 +60,7 @@ public static class DependencyInjection
         services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(tokenHours));
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IAdminDashboardService, AdminDashboardService>();
         services.AddScoped<IJwtService, JwtService>();
 
         services.Configure<CloudinarySettings>(

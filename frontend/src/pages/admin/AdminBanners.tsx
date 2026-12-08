@@ -1,7 +1,8 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { bannerApi } from "../../api/banner";
 import Icon from "../../components/common/Icon";
-import { Empty, ErrorBox, Spinner } from "../../components/common/State";
+import { Empty, ErrorBox } from "../../components/common/State";
+import AdminSkeleton from "../../components/admin/AdminSkeleton";
 import { useToast } from "../../contexts/ToastContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useFetch } from "../../hooks/useFetch";
@@ -133,7 +134,7 @@ export default function AdminBanners() {
             <h2><Icon name="grid" size={17} /> Thư viện banner</h2>
             <span className="admin-banner-muted">{data?.length ?? 0} banner</span>
           </div>
-          {loading && !data ? <Spinner /> : error ? <ErrorBox message={error} onRetry={reload} /> : !data?.length ? <Empty title="Chưa có banner"><span>Thêm một URL ảnh để bắt đầu tạo thư viện banner.</span></Empty> : (
+          {loading ? <AdminSkeleton variant="content" label="Đang tải danh sách banner" /> : error ? <ErrorBox message={error} onRetry={reload} /> : !data?.length ? <Empty title="Chưa có banner"><span>Thêm một URL ảnh để bắt đầu tạo thư viện banner.</span></Empty> : (
             <div className="admin-banner-list">
               {data.map((banner) => (
                 <article className={`admin-banner-item ${selectedBanner?.id === banner.id ? "is-selected" : ""}`} key={banner.id}>

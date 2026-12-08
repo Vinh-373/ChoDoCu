@@ -24,7 +24,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to={from} replace />;
+  if (user) return <Navigate to={user.role === "Admin" || user.role === "Moderator" ? "/quan-tri" : from} replace />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

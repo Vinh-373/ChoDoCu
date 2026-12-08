@@ -25,7 +25,9 @@ export default function AdminPostStats({ stats, loading }: Props) {
             <div>
               <p className="m-0 text-body-2 text-on-surface-variant">{card.label}</p>
               <p className="mb-0 mt-space-xs font-headline-1 text-headline-1 text-on-surface" aria-live="polite">
-                {loading && card.value === undefined ? "—" : (card.value ?? 0).toLocaleString("vi-VN")}
+                {loading && card.value === undefined
+                  ? <span className="admin-stat-skeleton" aria-label="Đang tải" />
+                  : (card.value ?? 0).toLocaleString("vi-VN")}
               </p>
             </div>
             <span className={`rounded-lg bg-surface-container-low p-space-sm ${card.accent}`}>

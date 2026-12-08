@@ -26,7 +26,6 @@ public class BaiDangRepository : Repository<BaiDang>, IBaiDangRepository
     public Task<BaiDang?> GetChiTietAsync(int id) =>
         _dbSet
             .Include(b => b.SanPham)
-                .ThenInclude(s => s.SanPhamThuocTinhs)
             .Include(b => b.NguoiDung)
             .Include(b => b.DanhMuc)
             .Include(b => b.ThanhPho)
@@ -286,15 +285,6 @@ public class BaiDangRepository : Repository<BaiDang>, IBaiDangRepository
     public async Task<IReadOnlyList<AnhSanPham>> GetAnhSanPhamChiTietAsync(int id) =>
         await _context.AnhSanPhams.AsNoTracking()
             .Where(a => a.IdBaiDang == id)
-            .ToListAsync();
-
-    public async Task<IReadOnlyList<TProjection>> GetThuocTinhChiTietAsync<TProjection>(
-        int id,
-        Expression<Func<SanPhamThuocTinh, TProjection>> selector) =>
-        await _context.SanPhamThuocTinhs.AsNoTracking()
-            .Where(t => t.SanPham.BaiDang != null && t.SanPham.BaiDang.Id == id)
-            .OrderBy(t => t.ThuocTinh.ThuTu)
-            .Select(selector)
             .ToListAsync();
 
     public async Task TangLuotXemAsync(int id)

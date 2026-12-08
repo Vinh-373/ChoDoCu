@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import type { BaiDangQuanTriResponse } from "../../types";
 import AdminPostRow from "./AdminPostRow";
 import Pagination from "../common/Pagination";
-import { Empty, ErrorBox, Spinner } from "../common/State";
+import { Empty, ErrorBox } from "../common/State";
+import AdminSkeleton from "./AdminSkeleton";
 
 interface Props {
   items: BaiDangQuanTriResponse[];
@@ -37,8 +38,8 @@ export default function AdminPostTable({
 
   return (
     <section className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest">
-      {loading && !items.length ? (
-        <Spinner label="Đang tải danh sách tin đăng…" />
+      {loading ? (
+        <AdminSkeleton variant="table" label="Đang tải danh sách tin đăng" />
       ) : error ? (
         <ErrorBox message={error} onRetry={onRetry} />
       ) : items.length === 0 ? (
