@@ -159,46 +159,28 @@ function findCategory(categories, name) {
   return null;
 }
 
-async function taoTin(token, idDanhMuc, tieuDe) {
+async function getThuocTinhs(idDanhMuc) {
   const attrsResponse = await request(`/danh-muc/${idDanhMuc}/thuoc-tinh`);
   expectStatus(attrsResponse, 200);
   const attributes = [...(attrsResponse.body ?? [])].sort(
     (a, b) => a.thuTu - b.thuTu || a.id - b.id,
   );
-  const values = new Map();
   const thuocTinhs = [];
 
   for (const attribute of attributes) {
     if (attribute.kieuDuLieu === "So") {
       const giaTri = attribute.tenThuocTinh?.includes("Năm") ? "2020" : "1000";
-      values.set(attribute.id, giaTri);
       thuocTinhs.push({ idThuocTinh: attribute.id, giaTri });
       continue;
     }
 
-    if (attribute.kieuDuLieu !== "LuaChon") continue;
-    let options = attribute.danhSachLuaChon ?? [];
-    if (attribute.idThuocTinhCha != null) {
-      const parentValue = values.get(attribute.idThuocTinhCha);
-      options = options.filter(
-        (option) => String(option.idGiaTriCha) === String(parentValue),
-      );
-
-      if (options.length === 0 && parentValue != null) {
-        const dependentResponse = await request(
-          `/danh-muc/${idDanhMuc}/thuoc-tinh?idHang=${encodeURIComponent(parentValue)}`,
-        );
-        expectStatus(dependentResponse, 200);
-        const dependentAttribute = (dependentResponse.body ?? []).find(
-          (item) => item.id === attribute.id,
-        );
-        options = (dependentAttribute?.danhSachLuaChon ?? []).filter(
-          (option) => String(option.idGiaTriCha) === String(parentValue),
-        );
-      }
+    if (attribute.kieuDuLieu === "Text") {
+      thuocTinhs.push({ idThuocTinh: attribute.id, giaTri: "Test" });
+      continue;
     }
 
-    const selected = options[0];
+    if (attribute.kieuDuLieu !== "LuaChon") continue;
+    const selected = attribute.danhSachLuaChon?.[0];
     if (!selected) {
       if (attribute.batBuoc) {
         throw new SmokeFailure(
@@ -210,10 +192,14 @@ async function taoTin(token, idDanhMuc, tieuDe) {
       continue;
     }
 
-    values.set(attribute.id, selected.giaTri);
     thuocTinhs.push({ idThuocTinh: attribute.id, giaTri: selected.giaTri });
   }
 
+  return thuocTinhs;
+}
+
+async function taoTin(token, idDanhMuc, tieuDe) {
+  const thuocTinhs = await getThuocTinhs(idDanhMuc);
   const categoriesResponse = await request("/danh-muc");
   expectStatus(categoriesResponse, 200);
   const laptop = findCategory(categoriesResponse.body, "Laptop");
@@ -320,7 +306,7 @@ async function getSellerContext() {
           soDienThoaiLienHe: item.soDienThoaiLienHe ?? "",
           choPhepChat: item.choPhepChat ?? true,
           danhSachHinhAnh: media,
-          thuocTinhs: item.thuocTinhsDeSua ?? [],
+          thuocTinhs: await getThuocTinhs(item.idDanhMuc),
         },
       };
     })();

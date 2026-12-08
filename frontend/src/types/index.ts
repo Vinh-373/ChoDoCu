@@ -92,8 +92,6 @@ export interface BaiDang {
   luotLuu?: number;
   soCuocChat?: number;
   nguoiBan?: NguoiBanResponse | null;
-  thuocTinhs?: BaiDangThuocTinhResponse[] | null;
-  thuocTinhsDeSua?: BaiDangThuocTinhSuaResponse[] | null;
   danhSachMedia?: BaiDangMediaResponse[] | null;
 }
 
@@ -106,16 +104,6 @@ export interface NguoiBanResponse {
   id: number;
   hoTen: string;
   anhNguoiDung: string | null;
-}
-
-export interface BaiDangThuocTinhResponse {
-  tenThuocTinh: string;
-  tenGiaTri: string;
-}
-
-export interface BaiDangThuocTinhSuaResponse {
-  idThuocTinh: number;
-  giaTri: string;
 }
 
 export interface BaiDangChiTietProjection {
@@ -299,16 +287,14 @@ export interface DanhMuc {
 export interface DanhMucGiaTriLuaChon {
   giaTri: string;
   ten: string;
-  idGiaTriCha: string | number | null;
 }
 export interface DanhMucThuocTinh {
   id: number;
   tenThuocTinh: string;
-  kieuDuLieu: "LuaChon" | "So";
+  kieuDuLieu: "Text" | "So" | "LuaChon";
   batBuoc: boolean;
   danhSachLuaChon: DanhMucGiaTriLuaChon[];
   thuTu: number;
-  idThuocTinhCha: number | null;
 }
 export interface ThanhPho {
   id: number;

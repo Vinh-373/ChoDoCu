@@ -4,7 +4,6 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { baiDangApi } from "../../api/baiDang";
 import ReviewDecisionPanel, { type ReviewChoice } from "../../components/admin/ReviewDecisionPanel";
 import ReviewSellerCard from "../../components/admin/ReviewSellerCard";
-import ReviewSpecs from "../../components/admin/ReviewSpecs";
 import MaterialIcon from "../../components/common/MaterialIcon";
 import { ErrorBox } from "../../components/common/State";
 import AdminSkeleton from "../../components/admin/AdminSkeleton";
@@ -142,7 +141,6 @@ export default function AdminPostReview() {
             <p className="m-0 font-price-lg text-price-lg text-error">{formatPrice(post.giaTien)}</p>
             {post.coThuongLuong && <span className="mt-space-xs inline-block rounded-full bg-tertiary-fixed px-space-sm py-space-2xs font-caption-bold text-caption-bold text-on-tertiary-fixed">Có thương lượng</span>}
           </section>
-          <ReviewSpecs items={post.thuocTinhs} />
           <section className="rounded-xl bg-surface-container-lowest p-space-lg shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
             <h2 className="mb-space-sm mt-0 font-headline-3 text-headline-3 text-on-surface">Mô tả</h2>
             <p className="m-0 whitespace-pre-line font-body-2 text-body-2 leading-relaxed text-on-surface">{post.noiDung}</p>

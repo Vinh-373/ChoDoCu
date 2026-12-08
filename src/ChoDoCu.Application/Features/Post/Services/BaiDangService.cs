@@ -404,8 +404,6 @@ public class BaiDangService : IBaiDangService
         var anhBia = hinhAnhs.FirstOrDefault(h => h.LaAnhBia)?.DuongDan
             ?? hinhAnhs.FirstOrDefault()?.DuongDan
             ?? anhSanPhams.FirstOrDefault()?.Url;
-        var thuocTinhs = Array.Empty<BaiDangThuocTinhProjection>();
-
         if (idNguoiXem != baiDang.IdNguoiDung)
             await _uow.BaiDangs.TangLuotXemAsync(id);
 
@@ -437,11 +435,6 @@ public class BaiDangService : IBaiDangService
             baiDang.LuotLuu,
             0,
             new NguoiBanResponse(baiDang.IdNguoiDung, baiDang.TenNguoiDang, baiDang.AnhNguoiDang),
-            thuocTinhs.Select(t => new BaiDangThuocTinhResponse(
-                t.TenThuocTinh,
-                t.DanhSachGiaTriLuaChon.FirstOrDefault(value =>
-                    string.Equals(value, t.GiaTri, StringComparison.OrdinalIgnoreCase))
-                    ?? t.GiaTri ?? string.Empty)).ToList(),
             hinhAnhs.Select(h => new BaiDangMediaResponse(h.DuongDan, h.LaVideo))
                 .Concat(anhSanPhams.Select(a => new BaiDangMediaResponse(a.Url, false)))
                 .ToList(),
@@ -450,9 +443,6 @@ public class BaiDangService : IBaiDangService
             baiDang.IdDanhMuc,
             baiDang.IdThanhPho,
             baiDang.IdPhuongXa,
-            thuocTinhs.Select(t => new BaiDangThuocTinhSuaResponse(
-                t.IdThuocTinh,
-                t.GiaTri ?? string.Empty)).ToList(),
             baiDang.NgayDayTin,
             baiDang.LaTinUuTien);
     }

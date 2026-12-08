@@ -29,7 +29,7 @@ public class DanhMucService : IDanhMucService
         return goc.Select(ToResponse).ToList();
     }
 
-    public async Task<List<ThuocTinhDanhMucResponse>> GetThuocTinhDanhMucAsync(int idDanhMuc, int? idHang)
+    public async Task<List<ThuocTinhDanhMucResponse>> GetThuocTinhDanhMucAsync(int idDanhMuc)
     {
         _ = await _uow.DanhMucs.GetByIdAsync(idDanhMuc)
             ?? throw new NotFoundException(nameof(Domain.Entities.DanhMuc), idDanhMuc);

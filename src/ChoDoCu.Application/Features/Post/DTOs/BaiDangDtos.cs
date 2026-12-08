@@ -49,14 +49,12 @@ public record BaiDangResponse(
     int LuotLuu = 0,
     int SoCuocChat = 0,
     NguoiBanResponse? NguoiBan = null,
-    List<BaiDangThuocTinhResponse>? ThuocTinhs = null,
     List<BaiDangMediaResponse>? DanhSachMedia = null,
     DateTime? NgayHetHan = null,
     bool DaHetHan = false,
     int? IdDanhMuc = null,
     int? IdThanhPho = null,
     int? IdPhuongXa = null,
-    List<BaiDangThuocTinhSuaResponse>? ThuocTinhsDeSua = null,
     DateTime? NgayDayTin = null,
     bool LaTinUuTien = false
 );
@@ -112,16 +110,6 @@ public record BaiDangQuanTriResponse(
 public record NguoiDangQuanTriResponse(int Id, string Ten, string SoDienThoai);
 
 public record TuChoiBaiDangRequest(string? LyDo);
-
-public record BaiDangThuocTinhResponse(string TenThuocTinh, string TenGiaTri);
-public record BaiDangThuocTinhSuaResponse(int IdThuocTinh, string GiaTri);
-
-public record BaiDangThuocTinhProjection(
-    string TenThuocTinh,
-    string? GiaTri,
-    List<string> DanhSachGiaTriLuaChon,
-    int IdThuocTinh
-);
 
 public record BaiDangChiTietProjection(
     int Id,

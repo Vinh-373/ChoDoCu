@@ -9,7 +9,6 @@ import { useToast } from "../../contexts/ToastContext";
 import { useFetch } from "../../hooks/useFetch";
 import type { DanhMuc, DanhMucThuocTinh, TaoBaiDangRequest } from "../../types";
 import { getErrorMessage } from "../../utils/error";
-import { getAutoTitleAttributes } from "../../utils/postTitle";
 
 export interface PostDetailsValues {
   tieuDe: string;
@@ -229,12 +228,12 @@ export default function usePostForm() {
     setFormError("");
     setFieldErrors({});
     setQuotaMessage("");
-    if (!categoryId) return setFormError("Hãy chọn danh mục đăng tin.");
-    if (!getAutoTitleAttributes(attributes.data ?? []) && !details.tieuDe.trim()) {
+    if (!details.tieuDe.trim()) {
       setFieldErrors({ tieuDe: "Vui lòng nhập tiêu đề tin đăng." });
       document.getElementById("post-title")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+    if (!categoryId) return setFormError("Hãy chọn danh mục đăng tin.");
     const missingAttributes = (attributes.data ?? [])
       .filter((item) => item.batBuoc && !details.thuocTinhs[item.id]?.trim());
     if (missingAttributes.length > 0) {

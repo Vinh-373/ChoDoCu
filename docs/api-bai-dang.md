@@ -3,15 +3,15 @@ Lỗi: JSON {status, message, errors}. 400 validate: errors theo trường. 401 
 trangThai (chuỗi): ChoDuyet, DaDuyet, BiTuChoi, DaAn, DaBan. Ảnh là đường dẫn tương đối "/uploads/x.png".
 
 GET /danh-muc → cây [{id, idDanhMucCha, tenDanhMuc, anhDanhMuc, danhMucCons[]}]
-GET /danh-muc/{id}/thuoc-tinh → [{id, tenThuocTinh, kieuDuLieu("LuaChon"|"So"), batBuoc, danhSachLuaChon:[{giaTri, ten, idGiaTriCha}], thuTu, idThuocTinhCha}]
-  Thuộc tính có idThuocTinhCha: chỉ hiện lựa chọn có idGiaTriCha == giaTri đã chọn của thuộc tính cha (Dòng xe theo Hãng xe). Giá trị gửi lên luôn là chuỗi giaTri.
+GET /danh-muc/{id}/thuoc-tinh → [{id, tenThuocTinh, kieuDuLieu("Text"|"So"|"LuaChon"), batBuoc, danhSachLuaChon:[{giaTri, ten}], thuTu, idThuocTinhCha}]. Không có query idHang.
+  Thuộc tính được định nghĩa theo danh mục qua bảng danhMucThuocTinh. Giá trị thuộc tính người dùng gửi lên chỉ dùng để kiểm tra bắt buộc và hợp lệ; không được lưu và không trả về trong chi tiết bài đăng.
 POST /bai-dang/tep (multipart, field "file") → {duongDan}. Ảnh jpg/png/webp ≤5MB, video mp4 ≤50MB; tối đa 20 ảnh + 1 video/bài.
 Tài khoản mới được miễn phí 3 lượt đăng và 0 lượt đẩy (theo cấu hình `BaiDang`). Thanh toán gói thành công cộng thêm lượt đăng/lượt đẩy theo dịch vụ mua; các lượt này không hết hạn theo thời hạn gói.
-POST /bai-dang và PUT /bai-dang/{id}, body: {idDanhMuc, tieuDe?(≤70, trống thì tự sinh), moTa(bắt buộc ≤1500), gia, coThuongLuong, giaChotNhanh, idThanhPho, idPhuongXa, diaChiChiTiet, soDienThoaiLienHe, choPhepChat, danhSachHinhAnh:[{duongDan, laVideo, laAnhBia}], thuocTinhs:[{idThuocTinh, giaTri}]}
+POST /bai-dang và PUT /bai-dang/{id}, body: {idDanhMuc, tieuDe(bắt buộc ≤70), moTa(bắt buộc ≤1500), gia, coThuongLuong, giaChotNhanh, idThanhPho, idPhuongXa, diaChiChiTiet, soDienThoaiLienHe, choPhepChat, danhSachHinhAnh:[{duongDan, laVideo, laAnhBia}]}
   POST → 201 chi tiết bài (id, maTin). Hết lượt đăng → 400. PUT: đổi tiêu đề/giá/danh mục/thuộc tính/ảnh → bài về ChoDuyet; sửa tin BiTuChoi để chuyển về ChoDuyet tốn 1 lượt đăng; các trạng thái ChoDuyet, DaDuyet, DaAn không bị trừ lượt khi sửa. Chỉ đổi mô tả/địa chỉ/liên hệ giữ trạng thái; bài DaBan → 400.
 GET /bai-dang/cua-toi?trangThai&keyword&idDanhMuc&sapXep(moiNhat|cuNhat|giaTang|giaGiam|xemNhieu)&page&pageSize(≤50) → {items:[{id, anhBia, tieuDe, giaTien, tenDanhMuc, maTin, ngayDang, khuVuc, luotXem, luotLuu, trangThai, lyDoTuChoi, ngayHetHan, daHetHan}], totalCount, page, pageSize, totalPages}
 GET /bai-dang/cua-toi/thong-ke → {theoTrangThai:[{trangThai, soLuong}], tongSo}
-GET /bai-dang/{id} → chi tiết (DaDuyet công khai; trạng thái khác chỉ chủ bài/admin, còn lại 404). Response chi tiết có thêm `idDanhMuc`, `idThanhPho`, `idPhuongXa` và `thuocTinhsDeSua:[{idThuocTinh, giaTri}]` để điền form chỉnh sửa; `thuocTinhs` tiếp tục chứa tên hiển thị.
+GET /bai-dang/{id} → chi tiết (DaDuyet công khai; trạng thái khác chỉ chủ bài/admin, còn lại 404). Response chi tiết có thêm `idDanhMuc`, `idThanhPho`, `idPhuongXa`.
 Chủ bài, trả 204: PUT /bai-dang/{id}/an (chỉ DaDuyet) | /hien (chỉ DaAn) | /da-ban (DaDuyet/DaAn) | /huy-dang (chỉ ChoDuyet); DELETE /bai-dang/{id} (xóa mềm); POST /bai-dang/{id}/day-tin (tốn 1 lượt đẩy, chỉ DaDuyet chưa hết hạn); POST /bai-dang/{id}/gia-han (tốn 1 lượt đăng, +30 ngày)
 Admin (quyền BaiDang.Duyet):
   GET /bai-dang/cho-duyet?keyword&idDanhMuc&page&pageSize → {items:[{id, maTin, tieuDe, giaTien, anhBia, tenDanhMuc, nguoiDang:{id,ten}, ngayDang, khuVuc}], totalCount, page, pageSize, totalPages}; endpoint này chỉ trả bài ChoDuyet.

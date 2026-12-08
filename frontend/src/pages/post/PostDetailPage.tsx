@@ -222,12 +222,6 @@ export default function PostDetailPage() {
                 <dt className="font-caption text-caption text-on-surface-variant">Sản phẩm</dt>
                 <dd className="m-0 text-right font-caption-bold text-caption-bold text-on-surface">{post.tenSanPham}</dd>
               </div>
-              {(post.thuocTinhs ?? []).map((attribute) => (
-                <div key={attribute.tenThuocTinh} className="flex justify-between gap-space-md py-space-sm">
-                  <dt className="font-caption text-caption text-on-surface-variant">{attribute.tenThuocTinh}</dt>
-                  <dd className="m-0 text-right font-caption-bold text-caption-bold text-on-surface">{attribute.tenGiaTri}</dd>
-                </div>
-              ))}
             </dl>
           </section>
 

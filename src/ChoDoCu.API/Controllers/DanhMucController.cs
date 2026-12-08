@@ -18,8 +18,8 @@ public class DanhMucController : ControllerBase
     public async Task<IActionResult> GetCay() => Ok(await _service.GetCayDanhMucAsync());
 
     [HttpGet("{id:int}/thuoc-tinh")]
-    public async Task<IActionResult> GetThuocTinh(int id, [FromQuery] int? idHang)
-        => Ok(await _service.GetThuocTinhDanhMucAsync(id, idHang));
+    public async Task<IActionResult> GetThuocTinh(int id)
+        => Ok(await _service.GetThuocTinhDanhMucAsync(id));
 
     [HasPermission(AppPermissions.DanhMucQuanLy)]
     [HttpPost]
