@@ -56,8 +56,11 @@ public record BaiDangResponse(
     int? IdThanhPho = null,
     int? IdPhuongXa = null,
     DateTime? NgayDayTin = null,
-    bool LaTinUuTien = false
+    bool LaTinUuTien = false,
+    List<BaiDangThuocTinhResponse>? ThuocTinhs = null
 );
+
+public record BaiDangThuocTinhResponse(int IdThuocTinh, string TenThuocTinh, string GiaTri);
 
 public record BaiDangMediaResponse(string DuongDan, bool LaVideo);
 

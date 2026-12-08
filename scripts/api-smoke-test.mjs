@@ -243,7 +243,7 @@ async function taoTin(token, idDanhMuc, tieuDe) {
     },
   });
   if (createResponse.status === 201 && createResponse.body?.id) {
-    createdPosts.push({ id: createResponse.body.id, tieuDe });
+    createdPosts.push({ id: createResponse.body.id, tieuDe, thuocTinhs });
   }
   return createResponse;
 }
@@ -306,7 +306,10 @@ async function getSellerContext() {
           soDienThoaiLienHe: item.soDienThoaiLienHe ?? "",
           choPhepChat: item.choPhepChat ?? true,
           danhSachHinhAnh: media,
-          thuocTinhs: await getThuocTinhs(item.idDanhMuc),
+          thuocTinhs: (item.thuocTinhs ?? []).map(({ idThuocTinh, giaTri }) => ({
+            idThuocTinh,
+            giaTri,
+          })),
         },
       };
     })();
@@ -377,6 +380,31 @@ for (let index = 1; index <= 3; index += 1) {
     );
     return `luotDang ${before.body.luotDang} -> ${after.body.luotDang}`;
   });
+  if (index === 1) {
+    await check("6.6", "Chi tiết tin đầu tiên lưu đủ thuộc tính đã gửi", async () => {
+      const token = await getTestToken();
+      const post = createdPosts[0];
+      if (!post) {
+        throw new SmokeFailure("GET /bai-dang/{id}", "N/A", "tin đầu tiên chưa được tạo");
+      }
+      const response = await request(`/bai-dang/${post.id}`, { token });
+      expectStatus(response, 200);
+      const actual = response.body?.thuocTinhs;
+      expectCondition(
+        Array.isArray(actual) &&
+          post.thuocTinhs.every((expected) =>
+            actual.some(
+              (attribute) =>
+                attribute.idThuocTinh === expected.idThuocTinh &&
+                attribute.giaTri === expected.giaTri,
+            ),
+          ),
+        response,
+        `thuocTinhs phải chứa đủ ${post.thuocTinhs.length} thuộc tính đã gửi với đúng idThuocTinh/giaTri`,
+      );
+      return `${post.thuocTinhs.length} thuộc tính khớp`;
+    });
+  }
 }
 
 await check("6.4", "Tin thứ tư trả 400 báo hết lượt và luotDang vẫn bằng 0", async () => {

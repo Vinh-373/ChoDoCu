@@ -45,7 +45,15 @@ public class BaiDangService : IBaiDangService
             IdDanhMuc = request.IdDanhMuc,
             TenSanPham = input.TieuDe,
             GiaTien = request.Gia,
-            MoTa = string.Empty
+            MoTa = string.Empty,
+            SanPhamThuocTinhs = input.GiaTriTheoThuocTinh
+                .Where(x => !string.IsNullOrWhiteSpace(x.Value))
+                .Select(x => new SanPhamThuocTinh
+                {
+                    IdThuocTinh = x.Key,
+                    GiaTri = x.Value.Trim()
+                })
+                .ToList()
         };
 
         var baiDang = new BaiDang
@@ -111,6 +119,7 @@ public class BaiDangService : IBaiDangService
                 !string.Equals(baiDang.TieuDe, input.TieuDe, StringComparison.Ordinal)
                 || baiDang.Gia != request.Gia
                 || baiDang.IdDanhMuc != request.IdDanhMuc
+                || ThuocTinhsDaThayDoi(baiDang.SanPham, input.GiaTriTheoThuocTinh)
                 || HinhAnhsDaThayDoi(baiDang, request.DanhSachHinhAnh);
 
             baiDang.TieuDe = input.TieuDe;
@@ -135,6 +144,7 @@ public class BaiDangService : IBaiDangService
             baiDang.SanPham.IdDanhMuc = request.IdDanhMuc;
             baiDang.SanPham.TenSanPham = input.TieuDe;
             baiDang.SanPham.GiaTien = request.Gia;
+            CapNhatThuocTinhs(baiDang.SanPham, input.GiaTriTheoThuocTinh);
 
             CapNhatHinhAnhs(baiDang, request.DanhSachHinhAnh);
 
@@ -342,6 +352,56 @@ public class BaiDangService : IBaiDangService
         }
     }
 
+    private static bool ThuocTinhsDaThayDoi(
+        SanPham sanPham,
+        IReadOnlyDictionary<int, string> moi)
+    {
+        var thuocTinhsMoi = moi
+            .Where(x => !string.IsNullOrWhiteSpace(x.Value))
+            .ToDictionary(x => x.Key, x => x.Value.Trim());
+        var thuocTinhsCu = sanPham.SanPhamThuocTinhs
+            .ToDictionary(x => x.IdThuocTinh, x => x.GiaTri);
+
+        return thuocTinhsCu.Count != thuocTinhsMoi.Count
+            || thuocTinhsMoi.Any(x => !thuocTinhsCu.TryGetValue(x.Key, out var giaTriCu)
+                || !string.Equals(giaTriCu, x.Value, StringComparison.Ordinal));
+    }
+
+    private static void CapNhatThuocTinhs(
+        SanPham sanPham,
+        IReadOnlyDictionary<int, string> moi)
+    {
+        var thuocTinhsMoi = moi
+            .Where(x => !string.IsNullOrWhiteSpace(x.Value))
+            .ToDictionary(x => x.Key, x => x.Value.Trim());
+
+        foreach (var thuocTinhCu in sanPham.SanPhamThuocTinhs
+            .Where(x => !thuocTinhsMoi.ContainsKey(x.IdThuocTinh))
+            .ToList())
+        {
+            sanPham.SanPhamThuocTinhs.Remove(thuocTinhCu);
+        }
+
+        var thuocTinhsHienTai = sanPham.SanPhamThuocTinhs
+            .ToDictionary(x => x.IdThuocTinh);
+        foreach (var (idThuocTinh, giaTri) in thuocTinhsMoi)
+        {
+            if (thuocTinhsHienTai.TryGetValue(idThuocTinh, out var thuocTinh))
+            {
+                if (!string.Equals(thuocTinh.GiaTri, giaTri, StringComparison.Ordinal))
+                    thuocTinh.GiaTri = giaTri;
+            }
+            else
+            {
+                sanPham.SanPhamThuocTinhs.Add(new SanPhamThuocTinh
+                {
+                    IdThuocTinh = idThuocTinh,
+                    GiaTri = giaTri
+                });
+            }
+        }
+    }
+
     private sealed record BaiDangInput(
         ThanhPho ThanhPho,
         PhuongXa? PhuongXa,
@@ -404,6 +464,7 @@ public class BaiDangService : IBaiDangService
         var anhBia = hinhAnhs.FirstOrDefault(h => h.LaAnhBia)?.DuongDan
             ?? hinhAnhs.FirstOrDefault()?.DuongDan
             ?? anhSanPhams.FirstOrDefault()?.Url;
+        var thuocTinhs = await _uow.BaiDangs.GetThuocTinhSanPhamAsync(id);
         if (idNguoiXem != baiDang.IdNguoiDung)
             await _uow.BaiDangs.TangLuotXemAsync(id);
 
@@ -444,7 +505,11 @@ public class BaiDangService : IBaiDangService
             baiDang.IdThanhPho,
             baiDang.IdPhuongXa,
             baiDang.NgayDayTin,
-            baiDang.LaTinUuTien);
+            baiDang.LaTinUuTien,
+            ThuocTinhs: thuocTinhs.Select(x => new BaiDangThuocTinhResponse(
+                x.IdThuocTinh,
+                x.ThuocTinh.TenThuocTinh,
+                x.GiaTri)).ToList());
     }
 
     public async Task<PagedResult<BaiDangResponse>> TimKiemAsync(

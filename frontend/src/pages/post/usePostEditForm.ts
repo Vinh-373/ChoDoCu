@@ -172,7 +172,7 @@ export default function usePostEditForm(id: number) {
         diaChiChiTiet: result.diaChiChiTiet ?? "",
         soDienThoaiLienHe: result.soDienThoaiLienHe ?? "",
         choPhepChat: result.choPhepChat ?? false,
-        thuocTinhs: {},
+        thuocTinhs: Object.fromEntries((result.thuocTinhs ?? []).map((item) => [item.idThuocTinh, item.giaTri])),
       });
       setLoading(false);
     }).catch((error: unknown) => {

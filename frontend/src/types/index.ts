@@ -57,6 +57,12 @@ export interface PagedResult<T> {
 // ---- Bài đăng ----
 export type TrangThaiBaiDang = "ChoDuyet" | "DaDuyet" | "BiTuChoi" | "DaAn" | "DaBan";
 
+export interface BaiDangThuocTinh {
+  idThuocTinh: number;
+  tenThuocTinh: string;
+  giaTri: string;
+}
+
 export interface BaiDang {
   id: number;
   maTin?: string;
@@ -93,6 +99,7 @@ export interface BaiDang {
   soCuocChat?: number;
   nguoiBan?: NguoiBanResponse | null;
   danhSachMedia?: BaiDangMediaResponse[] | null;
+  thuocTinhs?: BaiDangThuocTinh[] | null;
 }
 
 export interface BaiDangMediaResponse {
