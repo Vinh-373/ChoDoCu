@@ -13,6 +13,7 @@ public class BaiDang : BaseEntity   // Id  <->  cột idBaiDang
     public int IdThanhPho { get; set; }
     public int? IdPhuongXa { get; set; }
     public int? IdDichVu { get; set; }
+    public int? IdMuaDichVuLuotDang { get; set; }
 
     public string TieuDe { get; set; } = string.Empty;
     public string NoiDung { get; set; } = string.Empty;
@@ -43,6 +44,7 @@ public class BaiDang : BaseEntity   // Id  <->  cột idBaiDang
     public ThanhPho ThanhPho { get; set; } = null!;
     public PhuongXa? PhuongXa { get; set; }
     public DichVu? DichVu { get; set; }
+    public MuaDichVu? MuaDichVuLuotDang { get; set; }
     public ICollection<AnhSanPham> AnhSanPhams { get; set; } = new List<AnhSanPham>();
     public ICollection<HinhAnhBaiDang> HinhAnhBaiDangs { get; set; } = new List<HinhAnhBaiDang>();
     public ICollection<YeuThich> YeuThichs { get; set; } = new List<YeuThich>();

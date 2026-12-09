@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import type { LichSuMuaDichVu } from "../../types";
-import { formatPrice } from "../../utils/format";
+import { formatDate, formatPrice } from "../../utils/format";
 
 type Filter = "all" | "active" | "expired";
 
 function dateLabel(value: string | null) {
   if (!value) return "Chưa kích hoạt";
-  return new Intl.DateTimeFormat("vi-VN", { dateStyle: "short" }).format(new Date(value));
+  return formatDate(value);
 }
 
 function isActive(item: LichSuMuaDichVu) {
@@ -74,7 +74,14 @@ export default function ServiceHistory({ items }: { items: LichSuMuaDichVu[] }) 
                     <td className="service-history-id">#{item.idMuaDichVu}</td>
                     <td><strong>{item.tenDichVu}</strong><small>Mã gói: {item.idDichVu}</small></td>
                     <td>{dateLabel(item.ngayMua)}<small>{item.ngayHetHan ? `Hết hạn: ${dateLabel(item.ngayHetHan)}` : `${item.thoiGianDichVu} ngày`}</small></td>
-                    <td>{item.thoiGianDichVu} ngày ưu tiên</td>
+                    <td>
+                      {item.trangThai === "ThanhCong" ? (
+                        <>
+                          <span>Đã nhận {item.luotDang} lượt đăng · {item.luotDay} lượt đẩy</span>
+                          <small>{isExpired(item) ? "Đã hết hạn" : `Còn lại ${item.luotDangConLai} · ${item.luotDayConLai}`}</small>
+                        </>
+                      ) : `${item.thoiGianDichVu} ngày ưu tiên`}
+                    </td>
                     <td className="service-history-amount">{formatPrice(item.gia)}</td>
                     <td><span className={`service-payment-status ${latestPayment?.trangThai === "ThanhCong" ? "is-success" : latestPayment?.trangThai === "ThatBai" ? "is-failed" : ""}`}>
                       {paymentLabel(latestPayment?.trangThai ?? item.trangThai)}

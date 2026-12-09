@@ -9,8 +9,8 @@ public interface INguoiDungRepository
     Task<NguoiDung?> GetByIdAsync(int id);
     Task<bool> TryTruLuotDangAsync(int idNguoiDung);
     Task<bool> TryTruLuotDayAsync(int idNguoiDung);
-    Task<int> CongLuotDangAsync(int idNguoiDung);
-    Task<int> CongLuotAsync(int idNguoiDung, int luotDang, int luotDay);
+    Task<int> DatLaiLuotMienPhiAsync(int idNguoiDung, int luotDang, int luotDay, DateTime ngayCap);
+    Task<int> HoanLuotDangMienPhiAsync(int idNguoiDung, int toiDa);
     void Update(NguoiDung nguoiDung);
     void Remove(NguoiDung nguoiDung);
 

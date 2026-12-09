@@ -102,6 +102,10 @@ namespace ChoDoCu.Infrastructure.Migrations
                         .HasColumnType("int")
                         .HasColumnName("idDichVu");
 
+                    b.Property<int?>("IdMuaDichVuLuotDang")
+                        .HasColumnType("int")
+                        .HasColumnName("idMuaDichVuLuotDang");
+
                     b.Property<int>("IdNguoiDung")
                         .HasColumnType("int")
                         .HasColumnName("idNguoiDung");
@@ -201,6 +205,8 @@ namespace ChoDoCu.Infrastructure.Migrations
                     b.HasIndex("IdDanhMuc");
 
                     b.HasIndex("IdDichVu");
+
+                    b.HasIndex("IdMuaDichVuLuotDang");
 
                     b.HasIndex("IdNguoiDung");
 
@@ -540,6 +546,30 @@ namespace ChoDoCu.Infrastructure.Migrations
                         .HasColumnType("int")
                         .HasColumnName("idNguoiDung");
 
+                    b.Property<int>("LuotDang")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0)
+                        .HasColumnName("luotDang");
+
+                    b.Property<int>("LuotDangConLai")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0)
+                        .HasColumnName("luotDangConLai");
+
+                    b.Property<int>("LuotDay")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0)
+                        .HasColumnName("luotDay");
+
+                    b.Property<int>("LuotDayConLai")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0)
+                        .HasColumnName("luotDayConLai");
+
                     b.Property<DateTime?>("NgayHetHan")
                         .HasColumnType("datetime2")
                         .HasColumnName("ngayHetHan");
@@ -558,7 +588,7 @@ namespace ChoDoCu.Infrastructure.Migrations
 
                     b.HasIndex("IdDichVu");
 
-                    b.HasIndex("IdNguoiDung");
+                    b.HasIndex("IdNguoiDung", "TrangThai", "NgayHetHan");
 
                     b.ToTable("muaDichVu", (string)null);
                 });
@@ -639,6 +669,10 @@ namespace ChoDoCu.Infrastructure.Migrations
                     b.Property<int>("LuotDay")
                         .HasColumnType("int")
                         .HasColumnName("luotDay");
+
+                    b.Property<DateTime?>("NgayCapLuotMienPhi")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("ngayCapLuotMienPhi");
 
                     b.Property<DateTime>("NgaySinh")
                         .HasColumnType("datetime2")
@@ -1294,6 +1328,11 @@ namespace ChoDoCu.Infrastructure.Migrations
                         .HasForeignKey("IdDichVu")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("ChoDoCu.Domain.Entities.MuaDichVu", "MuaDichVuLuotDang")
+                        .WithMany()
+                        .HasForeignKey("IdMuaDichVuLuotDang")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ChoDoCu.Domain.Entities.NguoiDung", "NguoiDung")
                         .WithMany("BaiDangs")
                         .HasForeignKey("IdNguoiDung")
@@ -1320,6 +1359,8 @@ namespace ChoDoCu.Infrastructure.Migrations
                     b.Navigation("DanhMuc");
 
                     b.Navigation("DichVu");
+
+                    b.Navigation("MuaDichVuLuotDang");
 
                     b.Navigation("NguoiDung");
 

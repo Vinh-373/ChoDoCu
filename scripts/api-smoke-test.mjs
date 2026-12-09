@@ -29,6 +29,8 @@ class SmokeFailure extends Error {
   }
 }
 
+class SmokeSkip extends Error {}
+
 function oneLine(value) {
   return String(value ?? "")
     .replace(/\s+/g, " ")
@@ -104,6 +106,12 @@ async function check(code, description, action) {
     results.push({ code, passed: true });
     console.log(`[PASS] ${code} - ${description}${detail ? ` - ${oneLine(detail)}` : ""}`);
   } catch (error) {
+    if (error instanceof SmokeSkip) {
+      results.push({ skipped: true });
+      console.log(`[SKIP] ${code} - ${description} - lý do: ${oneLine(error.message)}`);
+      return;
+    }
+
     const requestInfo = error instanceof SmokeFailure ? error.request : "không xác định";
     const status = error instanceof SmokeFailure ? error.status : "N/A";
     const message = error?.message ?? String(error);
@@ -351,6 +359,26 @@ await check("6.2", "Hồ sơ mới có luotDang=3 và luotDay=0", async () => {
     response.body?.luotDang === 3 && response.body?.luotDay === 0,
     response,
     `mong đợi luotDang=3, luotDay=0; nhận luotDang=${response.body?.luotDang}, luotDay=${response.body?.luotDay}`,
+  );
+});
+
+await check("6.2b", "Hồ sơ mới có lượt miễn phí và chu kỳ làm mới 30 ngày", async () => {
+  const token = await getTestToken();
+  const response = await request("/nguoi-dung/me", { token });
+  expectStatus(response, 200);
+  const thongTinLuot = response.body?.thongTinLuot;
+  const ngayTao = Date.parse(response.body?.ngayTao);
+  const ngayLamMoiMienPhi = Date.parse(thongTinLuot?.ngayLamMoiMienPhi);
+  const expectedNgayLamMoi = ngayTao + 30 * 24 * 60 * 60 * 1000;
+  expectCondition(
+    thongTinLuot?.luotDangMienPhi === 3 &&
+      Array.isArray(thongTinLuot?.goi) &&
+      thongTinLuot.goi.length === 0 &&
+      Number.isFinite(ngayTao) &&
+      Number.isFinite(ngayLamMoiMienPhi) &&
+      Math.abs(ngayLamMoiMienPhi - expectedNgayLamMoi) <= 60 * 1000,
+    response,
+    `mong đợi luotDangMienPhi=3, goi rỗng và ngayLamMoiMienPhi cách ngayTao 30 ngày ±1 phút; nhận luotDangMienPhi=${thongTinLuot?.luotDangMienPhi}, goi=${JSON.stringify(thongTinLuot?.goi)}, ngayTao=${response.body?.ngayTao}, ngayLamMoiMienPhi=${thongTinLuot?.ngayLamMoiMienPhi}`,
   );
 });
 
@@ -706,5 +734,6 @@ await check("CLEANUP", "Xóa các tin đã tạo trong mục 6", async () => {
 });
 
 const passed = results.filter((result) => result.passed).length;
-const failed = results.length - passed;
-console.log(`Tổng kết: PASS=${passed} FAIL=${failed}`);
+const skipped = results.filter((result) => result.skipped).length;
+const failed = results.length - passed - skipped;
+console.log(`Tổng kết: PASS=${passed} FAIL=${failed} SKIP=${skipped}`);

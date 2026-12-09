@@ -27,6 +27,23 @@ export interface DoiMatKhauRequest {
   xacNhanMatKhau: string;
 }
 
+export interface GoiLuot {
+  idMuaDichVu: number;
+  tenDichVu: string;
+  luotDangConLai: number;
+  luotDayConLai: number;
+  ngayHetHan: string | null;
+}
+
+export interface ThongTinLuot {
+  tongLuotDang: number;
+  tongLuotDay: number;
+  luotDangMienPhi: number;
+  luotDayMienPhi: number;
+  ngayLamMoiMienPhi: string | null;
+  goi: GoiLuot[];
+}
+
 export interface HoSoNguoiDung {
   id: number;
   hoTen: string;
@@ -43,6 +60,7 @@ export interface HoSoNguoiDung {
   cccdDaMa?: string | null; // đã che bớt, ví dụ 079095******
   luotDang: number;
   luotDay: number;
+  thongTinLuot?: ThongTinLuot;
 }
 export type CapNhatHoSoRequest = Pick<HoSoNguoiDung, "hoTen" | "soDienThoai" | "ngaySinh"> &
   Partial<Pick<HoSoNguoiDung, "gioiTinh" | "tenGianHang" | "idThanhPho" | "idPhuongXa" | "diaChiChiTiet" | "gioiThieu">>;
@@ -426,6 +444,10 @@ export interface LichSuMuaDichVu {
   tenDichVu: string;
   gia: number;
   thoiGianDichVu: number;
+  luotDang: number;
+  luotDay: number;
+  luotDangConLai: number;
+  luotDayConLai: number;
   ngayMua: string;
   ngayHetHan: string | null;
   trangThai: string;

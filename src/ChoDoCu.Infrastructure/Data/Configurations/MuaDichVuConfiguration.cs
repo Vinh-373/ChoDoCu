@@ -12,6 +12,11 @@ public class MuaDichVuConfiguration : IEntityTypeConfiguration<MuaDichVu>
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasColumnName("idMuaDichVu");
         builder.Property(x => x.TrangThai).HasConversion<string>().HasMaxLength(50);
+        builder.Property(x => x.LuotDang).HasDefaultValue(0);
+        builder.Property(x => x.LuotDay).HasDefaultValue(0);
+        builder.Property(x => x.LuotDangConLai).HasDefaultValue(0);
+        builder.Property(x => x.LuotDayConLai).HasDefaultValue(0);
+        builder.HasIndex(x => new { x.IdNguoiDung, x.TrangThai, x.NgayHetHan });
 
         builder.HasOne(x => x.DichVu).WithMany()
             .HasForeignKey(x => x.IdDichVu).OnDelete(DeleteBehavior.Restrict);

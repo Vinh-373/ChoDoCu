@@ -90,6 +90,7 @@ public class AuthService : IAuthService
             TrangThai = TrangThaiNguoiDung.HoatDong,
             LuotDang = _baiDangSettings.LuotDangMienPhi,
             LuotDay = _baiDangSettings.LuotDayMienPhi,
+            NgayCapLuotMienPhi = DateTime.Now,
             NgayTao = DateTime.Now
         };
 
@@ -176,6 +177,7 @@ public class AuthService : IAuthService
                     TrangThai = TrangThaiNguoiDung.HoatDong,
                     LuotDang = _baiDangSettings.LuotDangMienPhi,
                     LuotDay = _baiDangSettings.LuotDayMienPhi,
+                    NgayCapLuotMienPhi = DateTime.Now,
                     NgayTao = DateTime.Now
                 };
 

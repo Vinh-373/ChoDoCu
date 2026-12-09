@@ -2,6 +2,7 @@ using ChoDoCu.Application.Common.Mappings;
 using ChoDoCu.Application.Common.Models;
 using ChoDoCu.Application.Features.Post.DTOs;
 using ChoDoCu.Application.Features.Post.Interfaces;
+using ChoDoCu.Application.Features.Quota;
 using ChoDoCu.Domain.Entities;
 using ChoDoCu.Domain.Enums;
 using ChoDoCu.Domain.Exceptions;
@@ -21,17 +22,20 @@ public class BaiDangService : IBaiDangService
     private readonly IValidator<TaoBaiDangRequest> _validator;
     private readonly IValidator<TuChoiBaiDangRequest> _tuChoiValidator;
     private readonly IThongBaoNotifier _thongBaoNotifier;
+    private readonly ILuotService _luotService;
  
     public BaiDangService(
         IUnitOfWork uow,
         IValidator<TaoBaiDangRequest> validator,
         IValidator<TuChoiBaiDangRequest> tuChoiValidator,
-        IThongBaoNotifier thongBaoNotifier)
+        IThongBaoNotifier thongBaoNotifier,
+        ILuotService luotService)
     {
         _uow = uow;
         _validator = validator;
         _tuChoiValidator = tuChoiValidator;
         _thongBaoNotifier = thongBaoNotifier;
+        _luotService = luotService;
     }
 
     public async Task<BaiDangResponse> TaoAsync(int idNguoiDung, TaoBaiDangRequest request)
@@ -91,8 +95,7 @@ public class BaiDangService : IBaiDangService
 
         await _uow.ExecuteInTransactionAsync(async () =>
         {
-            if (!await _uow.NguoiDungs.TryTruLuotDangAsync(idNguoiDung))
-                throw new DomainException("Bạn đã hết lượt đăng tin. Vui lòng mua gói dịch vụ.");
+            baiDang.IdMuaDichVuLuotDang = await _luotService.TruLuotDangAsync(idNguoiDung);
 
             await _uow.BaiDangs.AddWithGeneratedMaTinAsync(baiDang);
             return true;
@@ -150,11 +153,8 @@ public class BaiDangService : IBaiDangService
 
             if (coThayDoiCanDuyetLai)
             {
-                if (baiDang.TrangThai == TrangThaiBaiDang.BiTuChoi
-                    && !await _uow.NguoiDungs.TryTruLuotDangAsync(idNguoiDung))
-                {
-                    throw new DomainException("Bạn đã hết lượt đăng tin. Vui lòng mua gói dịch vụ.");
-                }
+                if (baiDang.TrangThai == TrangThaiBaiDang.BiTuChoi)
+                    baiDang.IdMuaDichVuLuotDang = await _luotService.TruLuotDangAsync(idNguoiDung);
 
                 baiDang.TrangThai = TrangThaiBaiDang.ChoDuyet;
                 baiDang.LyDoTuChoi = null;
@@ -297,8 +297,8 @@ public class BaiDangService : IBaiDangService
             if (chiChoHuyTinChoDuyet && baiDang.TrangThai != TrangThaiBaiDang.ChoDuyet)
                 throw new DomainException("Chỉ hủy đăng được tin đang chờ duyệt.");
 
-            if (chiChoHuyTinChoDuyet && await _uow.NguoiDungs.CongLuotDangAsync(idNguoiDung) != 1)
-                throw new NotFoundException(nameof(NguoiDung), idNguoiDung);
+            if (chiChoHuyTinChoDuyet)
+                await _luotService.HoanLuotDangAsync(idNguoiDung, baiDang.IdMuaDichVuLuotDang);
 
             baiDang.DaXoa = true;
             baiDang.NgayXoa = DateTime.Now;
@@ -719,8 +719,7 @@ public class BaiDangService : IBaiDangService
                 throw new DomainException("Chỉ đẩy tin đã duyệt và chưa hết hạn.");
             }
 
-            if (!await _uow.NguoiDungs.TryTruLuotDayAsync(idNguoiDung))
-                throw new DomainException("Bạn đã hết lượt đẩy tin.");
+            await _luotService.TruLuotDayAsync(idNguoiDung);
 
             if (!await _uow.BaiDangs.TryDayTinAsync(id, idNguoiDung, now))
                 throw new DomainException("Chỉ đẩy tin đã duyệt và chưa hết hạn.");
@@ -738,8 +737,7 @@ public class BaiDangService : IBaiDangService
                 throw new DomainException("Chỉ gia hạn được tin đã duyệt hoặc đang ẩn.");
 
             var now = DateTime.Now;
-            if (!await _uow.NguoiDungs.TryTruLuotDangAsync(idNguoiDung))
-                throw new DomainException("Bạn đã hết lượt đăng tin. Vui lòng mua gói dịch vụ.");
+            await _luotService.TruLuotDangAsync(idNguoiDung);
 
             if (!await _uow.BaiDangs.GiaHanAsync(id, idNguoiDung, now, SoNgayHienThi))
                 throw new DomainException("Chỉ gia hạn được tin đã duyệt hoặc đang ẩn.");
@@ -794,8 +792,9 @@ public async Task TuChoiAsync(int id, string? lyDo)
 
         baiDang.TuChoi(lyDo!.Trim());
 
-        if (await _uow.NguoiDungs.CongLuotDangAsync(baiDang.IdNguoiDung) != 1)
-            throw new NotFoundException(nameof(NguoiDung), baiDang.IdNguoiDung);
+        await _luotService.HoanLuotDangAsync(
+            baiDang.IdNguoiDung,
+            baiDang.IdMuaDichVuLuotDang);
 
         var thongBao = new ThongBao
         {

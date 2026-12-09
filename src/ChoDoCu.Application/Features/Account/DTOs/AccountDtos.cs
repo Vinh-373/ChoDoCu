@@ -1,4 +1,5 @@
 using ChoDoCu.Domain.Enums;
+using ChoDoCu.Application.Features.Quota.DTOs;
 
 namespace ChoDoCu.Application.Features.Account.DTOs;
 
@@ -21,7 +22,8 @@ public record HoSoResponse(
     IReadOnlyList<string> Roles,
     string? TenGianHang = null,
     string? DiaChiChiTiet = null,
-    string? GioiThieu = null);
+    string? GioiThieu = null,
+    ThongTinLuotResponse? ThongTinLuot = null);
 
 /// <param name="SoDienThoai">Rỗng/null = giữ nguyên số hiện có.</param>
 /// <param name="NgaySinh">null = giữ nguyên.</param>

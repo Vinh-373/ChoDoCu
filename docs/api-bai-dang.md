@@ -6,7 +6,25 @@ GET /danh-muc → cây [{id, idDanhMucCha, tenDanhMuc, anhDanhMuc, danhMucCons[]
 GET /danh-muc/{id}/thuoc-tinh → [{id, tenThuocTinh, kieuDuLieu("Text"|"So"|"LuaChon"), batBuoc, danhSachLuaChon:[{giaTri, ten}], thuTu, idThuocTinhCha}]. Không có query idHang.
   Thuộc tính được định nghĩa theo danh mục qua bảng danhMucThuocTinh. Giá trị thuộc tính của từng sản phẩm được lưu trong bảng sanPhamThuocTinh gồm idSanPham, idThuocTinh, giaTri.
 POST /bai-dang/tep (multipart, field "file") → {duongDan}. Ảnh jpg/png/webp ≤5MB, video mp4 ≤50MB; tối đa 20 ảnh + 1 video/bài.
-Tài khoản mới được miễn phí 3 lượt đăng và 0 lượt đẩy (theo cấu hình `BaiDang`). Thanh toán gói thành công cộng thêm lượt đăng/lượt đẩy theo dịch vụ mua; các lượt này không hết hạn theo thời hạn gói.
+### Lượt đăng/đẩy
+`GET /nguoi-dung/me` trả `thongTinLuot` gồm `tongLuotDang`, `tongLuotDay`, `luotDangMienPhi`, `luotDayMienPhi`, `ngayLamMoiMienPhi` và `goi`.
+
+- Tài khoản mới nhận lượt miễn phí theo cấu hình `BaiDang`; mặc định 3 lượt đăng và 0 lượt đẩy. Chu kỳ miễn phí mặc định là 30 ngày, tính từ ngày tạo tài khoản. Đến ngày làm mới, lượt miễn phí được cấp lại; mốc làm mới tiến theo số chu kỳ 30 ngày đã trôi qua.
+- Thanh toán gói thành công cấp lượt đăng/đẩy theo dịch vụ mua. Lượt trong gói chỉ dùng được khi gói còn hiệu lực (`NgayHetHan` lớn hơn thời điểm hiện tại); khi hết hạn, lượt còn lại bị xóa.
+- Khi đăng tin, gia hạn tin hoặc đẩy tin, hệ thống trừ từ các gói còn hiệu lực trước, theo thứ tự gói hết hạn sớm hơn rồi đến mã gói tăng dần; nếu các gói không còn lượt phù hợp thì mới trừ lượt miễn phí.
+- Khi tin chờ duyệt bị hủy đăng hoặc tin bị từ chối, lượt đăng được hoàn về nguồn đã trừ. Lượt gói chỉ được hoàn nếu gói vẫn còn hiệu lực và không vượt quá số lượt ban đầu; lượt miễn phí được hoàn nhưng không vượt cấu hình lượt miễn phí. Lượt của gói đã hết hạn không được hoàn.
+
+Cấu hình trong `src/ChoDoCu.API/appsettings.json`:
+
+```json
+"BaiDang": {
+  "LuotDangMienPhi": 3,
+  "LuotDayMienPhi": 0,
+  "SoNgayChuKyMienPhi": 30
+}
+```
+
+`SoNgayChuKyMienPhi` phải lớn hơn 0.
 POST /bai-dang và PUT /bai-dang/{id}, body: {idDanhMuc, tieuDe(bắt buộc ≤70), moTa(bắt buộc ≤1500), gia, coThuongLuong, giaChotNhanh, idThanhPho, idPhuongXa, diaChiChiTiet, soDienThoaiLienHe, choPhepChat, danhSachHinhAnh:[{duongDan, laVideo, laAnhBia}], thuocTinhs:[{idThuocTinh, giaTri}]}
   POST → 201 chi tiết bài (id, maTin). Hết lượt đăng → 400. PUT: đổi tiêu đề/giá/danh mục/thuộc tính/ảnh → bài về ChoDuyet; sửa thông số kỹ thuật của tin đang hiển thị cũng đưa tin về ChoDuyet. Sửa tin BiTuChoi để chuyển về ChoDuyet tốn 1 lượt đăng; các trạng thái ChoDuyet, DaDuyet, DaAn không bị trừ lượt khi sửa. Chỉ đổi mô tả/địa chỉ/liên hệ giữ trạng thái; bài DaBan → 400.
 GET /bai-dang/cua-toi?trangThai&keyword&idDanhMuc&sapXep(moiNhat|cuNhat|giaTang|giaGiam|xemNhieu)&page&pageSize(≤50) → {items:[{id, anhBia, tieuDe, giaTien, tenDanhMuc, maTin, ngayDang, khuVuc, luotXem, luotLuu, trangThai, lyDoTuChoi, ngayHetHan, daHetHan}], totalCount, page, pageSize, totalPages}

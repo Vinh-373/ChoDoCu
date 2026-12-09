@@ -35,17 +35,18 @@ public class NguoiDungRepository : INguoiDungRepository
             .Where(x => x.Id == idNguoiDung && x.LuotDay > 0)
             .ExecuteUpdateAsync(updates => updates.SetProperty(x => x.LuotDay, x => x.LuotDay - 1)) == 1;
 
-    public Task<int> CongLuotDangAsync(int idNguoiDung) =>
-        _context.Users
-            .Where(x => x.Id == idNguoiDung)
-            .ExecuteUpdateAsync(updates => updates.SetProperty(x => x.LuotDang, x => x.LuotDang + 1));
-
-    public Task<int> CongLuotAsync(int idNguoiDung, int luotDang, int luotDay) =>
+    public Task<int> DatLaiLuotMienPhiAsync(int idNguoiDung, int luotDang, int luotDay, DateTime ngayCap) =>
         _context.Users
             .Where(x => x.Id == idNguoiDung)
             .ExecuteUpdateAsync(updates => updates
-                .SetProperty(x => x.LuotDang, x => x.LuotDang + luotDang)
-                .SetProperty(x => x.LuotDay, x => x.LuotDay + luotDay));
+                .SetProperty(x => x.LuotDang, luotDang)
+                .SetProperty(x => x.LuotDay, luotDay)
+                .SetProperty(x => x.NgayCapLuotMienPhi, ngayCap));
+
+    public Task<int> HoanLuotDangMienPhiAsync(int idNguoiDung, int toiDa) =>
+        _context.Users
+            .Where(x => x.Id == idNguoiDung && x.LuotDang < toiDa)
+            .ExecuteUpdateAsync(updates => updates.SetProperty(x => x.LuotDang, x => x.LuotDang + 1));
 
     public void Update(NguoiDung nguoiDung)
     {

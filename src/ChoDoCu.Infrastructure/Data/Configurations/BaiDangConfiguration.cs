@@ -47,6 +47,8 @@ public class BaiDangConfiguration : IEntityTypeConfiguration<BaiDang>
             .HasForeignKey(x => x.IdPhuongXa).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(x => x.DichVu).WithMany()
             .HasForeignKey(x => x.IdDichVu).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(x => x.MuaDichVuLuotDang).WithMany()
+            .HasForeignKey(x => x.IdMuaDichVuLuotDang).OnDelete(DeleteBehavior.Restrict);
 
         // Xóa bài đăng thì xóa luôn ảnh
         builder.HasMany(x => x.AnhSanPhams).WithOne(x => x.BaiDang)

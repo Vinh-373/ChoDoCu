@@ -4,6 +4,7 @@ import { baiDangApi } from "../../api/baiDang";
 import { danhMucApi } from "../../api/danhMuc";
 import ConfirmDialog from "../../components/account/ConfirmDialog";
 import MyPostItem from "../../components/account/MyPostItem";
+import QuotaDetail from "../../components/account/QuotaDetail";
 import PostFilters, { type PostSort } from "../../components/account/PostFilters";
 import PostStatusTabs, { type PostTabKey } from "../../components/account/PostStatusTabs";
 import MaterialIcon from "../../components/common/MaterialIcon";
@@ -78,6 +79,7 @@ export default function MyPosts() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [confirming, setConfirming] = useState<{ post: BaiDangCuaToiResponse; action: PostAction } | null>(null);
   const [quotaDialogOpen, setQuotaDialogOpen] = useState(false);
+  const [quotaDetailOpen, setQuotaDetailOpen] = useState(false);
   const categories = useFetch(() => danhMucApi.layCay(), []);
   const quota = useQuota();
 
@@ -194,11 +196,18 @@ export default function MyPosts() {
       <div className="flex items-center justify-between gap-space-md">
         <div>
           <h1 className="m-0 font-headline-1 text-headline-1 text-on-surface">Tin đăng của tôi</h1>
-          <p className="mb-0 mt-space-xs font-caption text-caption text-on-surface-variant">
-            {quota.loading ? "Đang tải lượt sử dụng…" : `Còn ${quota.luotDang} lượt đăng · ${quota.luotDay} lượt đẩy`}
-            {" · "}
-            <Link to="/dich-vu" className="font-caption-bold text-caption-bold text-primary underline">Mua thêm lượt</Link>
-          </p>
+          <div className="mt-space-xs">
+            <p className="mb-0 font-caption text-caption text-on-surface-variant">
+              {quota.loading ? "Đang tải lượt sử dụng…" : `Còn ${quota.luotDang} lượt đăng · ${quota.luotDay} lượt đẩy`}
+              {" · "}
+              <Link to="/dich-vu" className="font-caption-bold text-caption-bold text-primary underline">Mua thêm lượt</Link>
+              {" · "}
+              <button type="button" className="font-caption-bold text-caption-bold text-primary underline" aria-expanded={quotaDetailOpen} onClick={() => setQuotaDetailOpen((open) => !open)}>
+                Chi tiết
+              </button>
+            </p>
+            {quotaDetailOpen && <div className="mt-space-xs"><QuotaDetail thongTinLuot={quota.thongTinLuot} /></div>}
+          </div>
           {quota.error && <p className="mb-0 mt-space-2xs font-caption text-caption text-error" role="alert">{quota.error}</p>}
         </div>
         <Link to="/dang-tin" className="inline-flex items-center gap-space-xs h-10 px-space-lg rounded-xl bg-primary-container hover:bg-primary text-on-primary no-underline hover:no-underline font-button-text text-button-text shadow-md transition-colors">
