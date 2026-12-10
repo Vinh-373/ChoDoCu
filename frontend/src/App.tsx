@@ -14,6 +14,7 @@ import AdminServices from "./pages/admin/AdminServices";
 import AdminServiceCreate from "./pages/admin/AdminServiceCreate";
 import AdminPayments from "./pages/admin/AdminPayments";
 import AdminPaymentDetail from "./pages/admin/AdminPaymentDetail";
+import AdminUsers from "./pages/admin/AdminUsers";
 import Favorites from "./pages/account/Favorites";
 import Notifications from "./pages/account/Notifications";
 import LoginPage from "./pages/auth/LoginPage";
@@ -87,6 +88,7 @@ export default function App() {
             <Route element={<ProtectedRoute roles={["Admin"]} />}>
               <Route path="thanh-toan" element={<AdminPayments />} />
               <Route path="thanh-toan/:id" element={<AdminPaymentDetail />} />
+              <Route path="nguoi-dung" element={<AdminUsers />} />
               <Route path="bao-cao" element={<AdminReports />} />
               <Route path="danh-muc" element={<AdminCategories />} />
               <Route path="banner" element={<AdminBanners />} />

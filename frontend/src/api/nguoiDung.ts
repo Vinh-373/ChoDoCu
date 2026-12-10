@@ -1,9 +1,13 @@
 import client from "./client";
-import type { CapNhatHoSoRequest, HoSoNguoiDung } from "../types";
+import type { CapNhatHoSoRequest, HoSoNguoiDung, NguoiDungQuanTri, PagedResult } from "../types";
 
 export const nguoiDungApi = {
   layHoSo: () => client.get<HoSoNguoiDung>("/nguoi-dung/me").then((r) => r.data),
   capNhatHoSo: (data: CapNhatHoSoRequest) => client.put<HoSoNguoiDung>("/nguoi-dung/me", data).then((r) => r.data),
+  danhSachQuanTri: (params: { keyword?: string; trangThai?: string; role?: string; page?: number; pageSize?: number }) =>
+    client.get<PagedResult<NguoiDungQuanTri>>("/nguoi-dung", { params }).then((r) => r.data),
+  khoa: (id: number) => client.put(`/nguoi-dung/${id}/khoa`).then(() => undefined),
+  moKhoa: (id: number) => client.put(`/nguoi-dung/${id}/mo-khoa`).then(() => undefined),
   /** Bước 1 đổi số điện thoại: BE gửi mã 6 chữ số tới email tài khoản. */
   yeuCauDoiSoDienThoai: (soDienThoaiMoi: string) =>
     client.post<{ message: string }>("/nguoi-dung/me/doi-so-dien-thoai/yeu-cau", { soDienThoaiMoi }).then((r) => r.data),

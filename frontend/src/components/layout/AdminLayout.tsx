@@ -10,6 +10,7 @@ const items: Item[] = [
   { to: "/quan-tri/duyet-bai", label: "Bài đăng", icon: "image", badge: "Duyệt" },
   { to: "/quan-tri/dich-vu", label: "Gói dịch vụ", icon: "shield", adminOnly: true },
   { to: "/quan-tri/thanh-toan", label: "Giao dịch & Thanh toán", icon: "payments", adminOnly: true },
+  { to: "/quan-tri/nguoi-dung", label: "Người dùng", icon: "user", adminOnly: true },
   { to: "/quan-tri/bao-cao", label: "Báo cáo", icon: "flag", adminOnly: true },
   { to: "/quan-tri/danh-muc", label: "Danh mục", icon: "tag", adminOnly: true },
   { to: "/quan-tri/banner", label: "Banner", icon: "image", adminOnly: true },

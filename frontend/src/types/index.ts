@@ -62,6 +62,19 @@ export interface HoSoNguoiDung {
   luotDay: number;
   thongTinLuot?: ThongTinLuot;
 }
+export interface NguoiDungQuanTri {
+  id: number;
+  hoTen: string;
+  email: string;
+  soDienThoai: string;
+  gioiTinh: string;
+  anhNguoiDung: string | null;
+  trangThai: "HoatDong" | "Khoa";
+  ngayTao: string;
+  luotDang: number;
+  khoaTamDen: string | null;
+  roles: string[];
+}
 export type CapNhatHoSoRequest = Pick<HoSoNguoiDung, "hoTen" | "soDienThoai" | "ngaySinh"> &
   Partial<Pick<HoSoNguoiDung, "gioiTinh" | "tenGianHang" | "idThanhPho" | "idPhuongXa" | "diaChiChiTiet" | "gioiThieu">>;
 export interface PagedResult<T> {
