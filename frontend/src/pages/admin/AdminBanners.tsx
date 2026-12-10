@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { bannerApi } from "../../api/banner";
 import Icon from "../../components/common/Icon";
 import { Empty, ErrorBox } from "../../components/common/State";
@@ -14,6 +14,8 @@ export default function AdminBanners() {
   useDocumentTitle("Quản lý Banner");
   const toast = useToast();
   const { data, loading, error, reload } = useFetch(() => bannerApi.danhSach(), []);
+  const [file, setFile] = useState<File | null>(null);
+  const [filePreview, setFilePreview] = useState("");
   const [url, setUrl] = useState("");
   const [pos, setPos] = useState("");
   const [busy, setBusy] = useState(false);
@@ -24,15 +26,31 @@ export default function AdminBanners() {
     () => data?.find((banner) => banner.id === selectedId) ?? data?.[0] ?? null,
     [data, selectedId],
   );
-  const previewImage = url.trim() || selectedBanner?.hinhAnh || null;
+  const previewImage = filePreview || url.trim() || selectedBanner?.hinhAnh || null;
+
+  useEffect(() => {
+    if (!file) {
+      setFilePreview("");
+      return;
+    }
+    const preview = URL.createObjectURL(file);
+    setFilePreview(preview);
+    return () => URL.revokeObjectURL(preview);
+  }, [file]);
 
   // API hiện chỉ hỗ trợ tạo banner với URL ảnh và vị trí; các thao tác trạng thái/lịch chạy không có endpoint.
   const add = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!file && !url.trim()) {
+      toast("Vui lòng chọn ảnh hoặc nhập URL ảnh.", "error");
+      return;
+    }
     setBusy(true);
     try {
-      await bannerApi.tao({ hinhAnh: url.trim(), viTri: pos.trim() || null });
+      const hinhAnh = file ? await bannerApi.taiAnh(file) : url.trim();
+      await bannerApi.tao({ hinhAnh, viTri: pos.trim() || null });
       toast("Đã thêm banner.", "ok");
+      setFile(null);
       setUrl("");
       setPos("");
       reload();
@@ -109,15 +127,25 @@ export default function AdminBanners() {
             <span className="admin-banner-muted">Dữ liệu được lưu qua API</span>
           </div>
           <form onSubmit={add}>
-            <label className="admin-banner-upload" htmlFor="admin-banner-url">
-              {url.trim() ? <img src={imgSrc(url)} alt="Xem thử ảnh banner mới" /> : <span className="admin-banner-upload-icon"><Icon name="image" size={24} /></span>}
-              <strong>{url.trim() ? "Đã nhập URL ảnh" : "Thêm ảnh banner bằng đường dẫn"}</strong>
-              <span>Nhập URL ảnh công khai để hệ thống hiển thị banner.</span>
-              <em>API hiện nhận URL ảnh, chưa hỗ trợ tải tệp trực tiếp</em>
+            <label className="admin-banner-upload" htmlFor="admin-banner-file">
+              {filePreview ? <img src={filePreview} alt="Xem thử ảnh banner mới" /> : url.trim() ? <img src={imgSrc(url)} alt="Xem thử ảnh banner mới" /> : <span className="admin-banner-upload-icon"><Icon name="image" size={24} /></span>}
+              <strong>{file ? file.name : "Chọn ảnh banner từ máy"}</strong>
+              <span>{file ? `${Math.max(1, Math.round(file.size / 1024))} KB` : "Nhấn để chọn JPG, PNG hoặc WebP"}</span>
+              <em>Tối đa 5 MB</em>
+              <input
+                id="admin-banner-file"
+                className="admin-banner-file-input"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(event) => {
+                  setFile(event.target.files?.[0] ?? null);
+                  if (event.target.files?.[0]) setUrl("");
+                }}
+              />
             </label>
             <div className="admin-banner-field">
-              <label htmlFor="admin-banner-url">Đường dẫn ảnh <b>*</b></label>
-              <input id="admin-banner-url" type="url" required value={url} onChange={(event) => setUrl(event.target.value)} placeholder="Ví dụ: https://example.com/banner.jpg" />
+              <label htmlFor="admin-banner-url">Hoặc đường dẫn ảnh công khai</label>
+              <input id="admin-banner-url" type="url" value={url} onChange={(event) => { setUrl(event.target.value); if (event.target.value) setFile(null); }} placeholder="Ví dụ: https://example.com/banner.jpg" />
             </div>
             <div className="admin-banner-field">
               <label htmlFor="admin-banner-position">Vị trí hiển thị</label>

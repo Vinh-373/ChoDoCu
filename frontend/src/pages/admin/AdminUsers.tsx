@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { nguoiDungApi } from "../../api/nguoiDung";
+import Icon from "../../components/common/Icon";
 import Pagination from "../../components/common/Pagination";
 import { Empty, ErrorBox } from "../../components/common/State";
 import AdminSkeleton from "../../components/admin/AdminSkeleton";
@@ -59,49 +60,60 @@ export default function AdminUsers() {
   };
 
   return (
-    <div className="stack">
-      <div>
+    <div className="admin-record-page">
+      <header className="admin-record-heading">
+        <div>
+        <span className="admin-record-kicker">QUẢN TRỊ HỆ THỐNG · TÀI KHOẢN</span>
         <h1 className="admin-page-title">Quản lý người dùng</h1>
-        <p className="muted">Tìm kiếm tài khoản, theo dõi trạng thái và khóa hoặc mở khóa khi cần.</p>
-      </div>
+        <p>Tìm kiếm tài khoản, theo dõi trạng thái và quản lý quyền truy cập.</p>
+        </div>
+        {data && <span className="admin-record-count">{data.totalCount.toLocaleString("vi-VN")} người dùng</span>}
+      </header>
 
-      <form className="panel row" onSubmit={search}>
-        <div className="field" style={{ flex: "1 1 260px" }}>
-          <label htmlFor="admin-user-keyword">Tìm theo tên, email hoặc số điện thoại</label>
-          <input id="admin-user-keyword" value={keyword} onChange={(event) => setKeyword(event.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor="admin-user-status">Trạng thái</label>
-          <select id="admin-user-status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
-            <option value="">Tất cả</option>
-            <option value="HoatDong">Hoạt động</option>
-            <option value="Khoa">Đã khóa</option>
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="admin-user-role">Vai trò</label>
-          <select id="admin-user-role" value={role} onChange={(event) => { setRole(event.target.value); setPage(1); }}>
-            <option value="">Tất cả</option>
-            <option value="User">Người dùng</option>
-            <option value="Moderator">Kiểm duyệt viên</option>
-            <option value="Admin">Quản trị viên</option>
-          </select>
-        </div>
-        <button className="btn" type="submit">Tìm kiếm</button>
+      <form className="admin-record-toolbar" onSubmit={search}>
+        <label className="admin-record-search">
+        <Icon name="search" size={17} />
+        <span className="sr-only">Tìm theo tên, email hoặc số điện thoại</span>
+        <input
+          aria-label="Tìm theo tên, email hoặc số điện thoại"
+          placeholder="Tìm tên, email hoặc số điện thoại..."
+          value={keyword}
+          onChange={(event) => setKeyword(event.target.value)}
+        />
+        </label>
+        <label className="admin-record-filter">
+        <span className="sr-only">Lọc theo trạng thái</span>
+        <select aria-label="Lọc theo trạng thái" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
+          <option value="">Mọi trạng thái</option>
+          <option value="HoatDong">Hoạt động</option>
+          <option value="Khoa">Đã khóa</option>
+        </select>
+        </label>
+        <label className="admin-record-filter">
+        <span className="sr-only">Lọc theo vai trò</span>
+        <select aria-label="Lọc theo vai trò" value={role} onChange={(event) => { setRole(event.target.value); setPage(1); }}>
+          <option value="">Mọi vai trò</option>
+          <option value="User">Người dùng</option>
+          <option value="Moderator">Kiểm duyệt viên</option>
+          <option value="Admin">Quản trị viên</option>
+        </select>
+        </label>
+        <button className="btn admin-record-search-button" type="submit"><Icon name="search" size={16} /> Tìm kiếm</button>
       </form>
 
-      {loading ? (
+      <section className="admin-record-table-card" aria-label="Danh sách người dùng">
+        {loading ? (
         <AdminSkeleton variant="table" label="Đang tải danh sách người dùng" />
-      ) : error ? (
+        ) : error ? (
         <ErrorBox message={error} onRetry={reload} />
-      ) : !data || data.items.length === 0 ? (
+        ) : !data || data.items.length === 0 ? (
         <Empty title="Không tìm thấy người dùng" />
-      ) : (
+        ) : (
         <>
-          <div className="table-wrap">
-            <table>
+          <div className="table-wrap admin-record-table-wrap">
+            <table className="admin-record-table">
               <thead>
-                <tr><th>Người dùng</th><th>Email</th><th>Số điện thoại</th><th>Vai trò</th><th>Ngày tham gia</th><th>Trạng thái</th><th /></tr>
+                <tr><th>NGƯỜI DÙNG</th><th>EMAIL</th><th>SỐ ĐIỆN THOẠI</th><th>VAI TRÒ</th><th>NGÀY THAM GIA</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr>
               </thead>
               <tbody>
                 {data.items.map((item) => {
@@ -110,12 +122,12 @@ export default function AdminUsers() {
                   const isSelf = item.id === user?.idNguoiDung;
                   return (
                     <tr key={item.id}>
-                      <td><strong>{item.hoTen}</strong><div className="muted">ID: {item.id}</div></td>
+                      <td><div className="admin-record-primary-cell"><span className="admin-record-avatar">{item.hoTen.trim().charAt(0).toUpperCase() || "?"}</span><span><strong>{item.hoTen}</strong><small>Mã người dùng #{item.id}</small></span></div></td>
                       <td>{item.email || "—"}</td>
                       <td>{item.soDienThoai || "—"}</td>
                       <td>{item.roles.length ? item.roles.join(", ") : "User"}</td>
                       <td>{formatDateTime(item.ngayTao)}</td>
-                      <td><span className={`badge ${isLocked ? "badge-bad" : "badge-ok"}`}>{isLocked ? "Đã khóa" : "Hoạt động"}</span></td>
+                      <td><span className={`admin-record-status ${isLocked ? "is-locked" : "is-active"}`}><i />{isLocked ? "Đã khóa" : "Hoạt động"}</span></td>
                       <td>
                         <button
                           type="button"
@@ -133,12 +145,13 @@ export default function AdminUsers() {
               </tbody>
             </table>
           </div>
-          <div className="row" style={{ justifyContent: "space-between" }}>
-            <span className="muted">Tổng {data.totalCount.toLocaleString("vi-VN")} người dùng</span>
+          <footer className="admin-record-table-footer">
+            <span>Hiển thị {data.items.length} / {data.totalCount.toLocaleString("vi-VN")} người dùng</span>
             <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />
-          </div>
+          </footer>
         </>
-      )}
+        )}
+      </section>
     </div>
   );
 }

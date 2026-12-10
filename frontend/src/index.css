@@ -2143,6 +2143,59 @@ tr:last-child td {
   .admin-payment-detail-heading h1 { font-size: 1.35rem; }
   .admin-payment-detail-card-title h2 { font-size: .92rem; }
 }
+.admin-record-page { display: grid; gap: 14px; min-width: 0; color: #292522; }
+.admin-record-heading { display: flex; align-items: end; justify-content: space-between; gap: 14px; }
+.admin-record-heading > div { min-width: 0; }
+.admin-record-heading p { margin: 4px 0 0; color: #81766f; font-size: .75rem; }
+.admin-record-kicker { color: #dc5c12; font-size: .62rem; font-weight: 800; letter-spacing: .07em; }
+.admin-record-count { flex: 0 0 auto; padding: 6px 9px; border: 1px solid #eee6e1; border-radius: 7px; background: #fff; color: #695e57; font-size: .66rem; font-weight: 700; }
+.admin-record-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 11px; border: 1px solid #eee6e1; border-radius: 11px; background: #fff; box-shadow: 0 3px 12px #47260c0a; }
+.admin-record-toolbar-end { justify-content: end; }
+.admin-record-search { display: flex; min-width: 220px; flex: 1 1 300px; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid #e9e2dd; border-radius: 7px; color: #958981; }
+.admin-record-search:focus-within { border-color: #f0783c; box-shadow: 0 0 0 3px #ffeadc; }
+.admin-record-search input { min-height: 36px; padding: 6px 0; border: 0; box-shadow: none; font-size: .72rem; }
+.admin-record-search input:focus { box-shadow: none; }
+.admin-record-filter { min-width: 145px; }
+.admin-record-filter select { min-height: 36px; padding-block: 6px; color: #5c5048; font-size: .7rem; }
+.admin-record-search-button { min-height: 36px; padding-inline: 12px; font-size: .7rem; }
+.admin-record-table-card { min-width: 0; overflow: hidden; border: 1px solid #eee6e1; border-radius: 11px; background: #fff; box-shadow: 0 3px 12px #47260c0a; }
+.admin-record-table-wrap { overflow-x: auto; border: 0; border-radius: 0; }
+.admin-record-table { min-width: 790px; font-size: .69rem; }
+.admin-record-table th { padding: 10px 11px; border-bottom-color: #eee8e3; background: #fcfbfa; color: #81766f; font-size: .56rem; font-weight: 800; letter-spacing: .035em; }
+.admin-record-table td { padding: 10px 11px; border-bottom-color: #f3efec; color: #5f554e; }
+.admin-record-table tbody tr:hover { background: #fffaf7; }
+.admin-record-table tbody tr:last-child td { border-bottom: 0; }
+.admin-record-primary-cell { display: flex; min-width: 140px; align-items: center; gap: 8px; }
+.admin-record-primary-cell > span:last-child, .admin-record-post-link { display: grid; min-width: 0; gap: 3px; }
+.admin-record-primary-cell strong, .admin-record-table td > strong { color: #332c27; font-size: .69rem; }
+.admin-record-primary-cell small, .admin-record-table td > small, .admin-record-post-link small { color: #978b82; font-size: .59rem; }
+.admin-record-avatar { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #fff0e6; color: #d9580c; font-size: .75rem; font-weight: 800; }
+.admin-record-status { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 99px; background: #eaf8ef; color: #16804d; font-size: .6rem; font-weight: 750; white-space: nowrap; }
+.admin-record-status i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.admin-record-status.is-locked, .admin-record-status.is-ignored { background: #f1eeec; color: #796f68; }
+.admin-record-status.is-pending { background: #fff3d9; color: #a36b00; }
+.admin-record-post-link { color: #9a4e1b; font-weight: 750; }
+.admin-record-report-content { min-width: 160px; max-width: 260px; }
+.admin-record-actions { display: flex; align-items: center; gap: 5px; }
+.admin-record-actions .btn { min-height: 30px; padding-inline: 8px; font-size: .61rem; white-space: nowrap; }
+.admin-record-action-done { color: #8c8078; font-size: .63rem; white-space: nowrap; }
+.admin-record-table-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-top: 1px solid #f0ebe7; color: #81766f; font-size: .62rem; }
+.admin-record-table-footer .pagination { margin: 0; }
+.admin-record-table-footer .pagination button { min-width: 28px; height: 28px; font-size: .66rem; }
+@media (max-width: 760px) {
+  .admin-record-heading { align-items: flex-start; }
+  .admin-record-toolbar { align-items: stretch; }
+  .admin-record-search { flex-basis: 100%; }
+  .admin-record-filter { flex: 1; }
+  .admin-record-filter select { width: 100%; }
+  .admin-record-search-button { flex: 1; }
+  .admin-record-table-footer { align-items: flex-start; flex-direction: column; }
+}
+@media (max-width: 460px) {
+  .admin-record-heading { flex-direction: column; }
+  .admin-record-count { align-self: flex-start; }
+  .admin-record-toolbar-end { flex-direction: row; }
+}
 @media (max-width: 680px) {
   .admin-service-create-layout { grid-template-columns: 1fr; }
   .admin-service-create-aside { position: static; grid-row: 1; }
@@ -2198,6 +2251,7 @@ tr:last-child td {
 .admin-banner-workspace { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(300px,.85fr); align-items: start; gap: 14px; }
 .admin-banner-config form { display: grid; gap: 10px; }
 .admin-banner-upload { display: grid; min-height: 136px; justify-items: center; align-content: center; gap: 6px; overflow: hidden; padding: 12px; border: 1px dashed #efb99c; border-radius: 9px; background: #fffaf6; text-align: center; cursor: pointer; }
+.admin-banner-file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .admin-banner-upload img { max-height: 74px; max-width: 100%; object-fit: contain; border-radius: 5px; }
 .admin-banner-upload-icon { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 50%; background: #ffeadb; color: #e86620; }
 .admin-banner-upload strong { color: #443830; font-size: 12px; }

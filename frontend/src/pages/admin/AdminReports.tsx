@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { baoCaoApi } from "../../api/baoCao";
+import Icon from "../../components/common/Icon";
 import Pagination from "../../components/common/Pagination";
 import { Empty, ErrorBox } from "../../components/common/State";
 import AdminSkeleton from "../../components/admin/AdminSkeleton";
@@ -22,61 +23,90 @@ export default function AdminReports() {
   const toast = useToast();
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
+  const [busyId, setBusyId] = useState<number | null>(null);
   const { data, loading, error, reload } = useFetch(() => baoCaoApi.danhSach(status || undefined, page, 15), [status, page]);
 
   const handle = async (id: number, to: "DaXuLy" | "BoQua") => {
+    setBusyId(id);
     try {
       await baoCaoApi.xuLy(id, to);
       toast("Đã cập nhật báo cáo.", "ok");
       reload();
     } catch (err) {
       toast(getErrorMessage(err), "error");
+    } finally {
+      setBusyId(null);
     }
   };
 
   return (
-    <div className="stack">
-      <h1 className="admin-page-title">Báo cáo vi phạm</h1>
-      <div className="field" style={{ maxWidth: 220 }}>
-        <label htmlFor="st">Trạng thái</label>
-        <select id="st" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
-          {FILTERS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
-        </select>
+    <div className="admin-record-page">
+      <header className="admin-record-heading">
+        <div>
+          <span className="admin-record-kicker">KIỂM DUYỆT · AN TOÀN CỘNG ĐỒNG</span>
+          <h1 className="admin-page-title">Báo cáo vi phạm</h1>
+          <p>Tiếp nhận và xử lý báo cáo về các bài đăng trên hệ thống.</p>
+        </div>
+        {data && <span className="admin-record-count">{data.totalCount.toLocaleString("vi-VN")} báo cáo</span>}
+      </header>
+
+      <div className="admin-record-toolbar admin-record-toolbar-end">
+        <label className="admin-record-filter">
+          <span className="sr-only">Lọc theo trạng thái báo cáo</span>
+          <select aria-label="Lọc theo trạng thái báo cáo" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
+            {FILTERS.map((filter) => <option key={filter.value} value={filter.value}>{filter.value ? filter.label : "Mọi trạng thái"}</option>)}
+          </select>
+        </label>
       </div>
 
-      {loading ? (
-        <AdminSkeleton variant="table" label="Đang tải danh sách báo cáo" />
-      ) : error ? (
-        <ErrorBox message={error} onRetry={reload} />
-      ) : !data || data.items.length === 0 ? (
-        <Empty title="Không có báo cáo nào" />
-      ) : (
-        <>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr><th>Tin đăng</th><th>Người báo cáo</th><th>Nội dung</th><th>Ngày</th><th>Trạng thái</th><th /></tr>
-              </thead>
-              <tbody>
-                {data.items.map((r) => (
-                  <tr key={r.id}>
-                    <td><Link to={`/quan-tri/bai-dang/${r.idBaiDang}`}>{r.tieuDeBaiDang}</Link></td>
-                    <td>{r.tenNguoiBaoCao}</td>
-                    <td>{r.noiDung}</td>
-                    <td>{formatDateTime(r.ngayTao)}</td>
-                    <td><span className="badge">{r.trangThai}</span></td>
-                    <td className="row">
-                      <button className="btn btn-ok btn-sm" onClick={() => void handle(r.id, "DaXuLy")}>Đã xử lý</button>
-                      <button className="btn btn-ghost btn-sm" onClick={() => void handle(r.id, "BoQua")}>Bỏ qua</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />
-        </>
-      )}
+      <section className="admin-record-table-card" aria-label="Danh sách báo cáo">
+        {loading ? (
+          <AdminSkeleton variant="table" label="Đang tải danh sách báo cáo" />
+        ) : error ? (
+          <ErrorBox message={error} onRetry={reload} />
+        ) : !data || data.items.length === 0 ? (
+          <Empty title="Không có báo cáo nào" />
+        ) : (
+          <>
+            <div className="table-wrap admin-record-table-wrap">
+              <table className="admin-record-table">
+                <thead>
+                  <tr><th>BÀI ĐĂNG</th><th>NGƯỜI BÁO CÁO</th><th>NỘI DUNG</th><th>NGÀY GỬI</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr>
+                </thead>
+                <tbody>
+                  {data.items.map((report) => {
+                    const isPending = report.trangThai === "ChoXuLy";
+                    const statusLabel = report.trangThai === "DaXuLy" ? "Đã xử lý" : report.trangThai === "BoQua" ? "Đã bỏ qua" : "Chờ xử lý";
+                    return (
+                      <tr key={report.id}>
+                        <td><Link className="admin-record-post-link" to={`/quan-tri/bai-dang/${report.idBaiDang}`}>{report.tieuDeBaiDang || `Bài đăng #${report.idBaiDang}`}<small>Mã bài đăng #{report.idBaiDang}</small></Link></td>
+                        <td><strong>{report.tenNguoiBaoCao}</strong><small>Mã báo cáo #{report.id}</small></td>
+                        <td className="admin-record-report-content">{report.noiDung || "Không có nội dung mô tả"}</td>
+                        <td>{formatDateTime(report.ngayTao)}</td>
+                        <td><span className={`admin-record-status ${report.trangThai === "DaXuLy" ? "is-active" : report.trangThai === "BoQua" ? "is-ignored" : "is-pending"}`}><i />{statusLabel}</span></td>
+                        <td>
+                          {isPending ? (
+                            <div className="admin-record-actions">
+                              <button type="button" className="btn btn-ok btn-sm" disabled={busyId === report.id} onClick={() => void handle(report.id, "DaXuLy")}>
+                                {busyId === report.id ? "Đang lưu..." : "Đã xử lý"}
+                              </button>
+                              <button type="button" className="btn btn-ghost btn-sm" disabled={busyId === report.id} onClick={() => void handle(report.id, "BoQua")}>Bỏ qua</button>
+                            </div>
+                          ) : <span className="admin-record-action-done">Đã cập nhật</span>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <footer className="admin-record-table-footer">
+              <span>Hiển thị {data.items.length} / {data.totalCount.toLocaleString("vi-VN")} báo cáo</span>
+              <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />
+            </footer>
+          </>
+        )}
+      </section>
     </div>
   );
 }
