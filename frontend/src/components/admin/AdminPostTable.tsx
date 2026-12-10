@@ -27,17 +27,11 @@ export default function AdminPostTable({
   items, totalCount, page, pageSize, totalPages, loading, error, selectedIds, busy,
   onRetry, onPageChange, onPageSizeChange, onSelectionChange, onApprove, onReject,
 }: Props) {
-  const selectableIds = useMemo(() => items.filter((post) => post.trangThai === "ChoDuyet").map((post) => post.id), [items]);
-  const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selectedIds.includes(id));
   const firstItem = totalCount === 0 ? 0 : (page - 1) * pageSize + 1;
   const lastItem = Math.min(page * pageSize, totalCount);
 
-  const toggleAll = (checked: boolean) => {
-    onSelectionChange(checked ? Array.from(new Set([...selectedIds, ...selectableIds])) : selectedIds.filter((id) => !selectableIds.includes(id)));
-  };
-
   return (
-    <section className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest">
+    <section className="admin-post-table overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest">
       {loading ? (
         <AdminSkeleton variant="table" label="Đang tải danh sách tin đăng" />
       ) : error ? (
@@ -45,20 +39,10 @@ export default function AdminPostTable({
       ) : items.length === 0 ? (
         <Empty title="Không tìm thấy tin đăng" />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left">
-            <thead className="bg-surface-container-low text-caption-bold text-on-surface-variant">
+        <div className="w-full">
+          <table className="admin-post-table-grid w-full table-fixed border-collapse text-left">
+            <thead className="admin-post-table-head text-caption-bold">
               <tr>
-                <th className="w-10 px-space-md py-space-md">
-                  <input
-                    type="checkbox"
-                    aria-label="Chọn tất cả tin chờ duyệt trên trang"
-                    checked={allSelected}
-                    disabled={selectableIds.length === 0 || busy}
-                    onChange={(event) => toggleAll(event.target.checked)}
-                    className="h-4 w-4 accent-primary"
-                  />
-                </th>
                 <th className="px-space-md py-space-md">Ảnh / Mã tin</th>
                 <th className="px-space-md py-space-md">Tiêu đề / Danh mục</th>
                 <th className="px-space-md py-space-md">Người đăng</th>

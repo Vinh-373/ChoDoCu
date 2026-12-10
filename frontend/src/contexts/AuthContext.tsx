@@ -56,21 +56,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (data: DangNhapRequest) => {
     const result = await authApi.dangNhap(data);
-    if (result.role === "Admin" || result.role === "Moderator") {
+    if (result.role !== "User") {
       throw new Error("Tài khoản quản trị vui lòng đăng nhập tại cổng quản trị.");
     }
     save(result);
   }, [save]);
   const loginAdmin = useCallback(async (data: DangNhapRequest) => {
     const result = await authApi.dangNhap(data);
-    if (result.role !== "Admin" && result.role !== "Moderator") {
+    if (result.role === "User") {
       throw new Error("Tài khoản người dùng không thể đăng nhập tại cổng quản trị.");
     }
     save(result);
   }, [save]);
   const loginWithGoogle = useCallback(async (idToken: string) => {
     const result = await authApi.dangNhapGoogle(idToken);
-    if (result.role === "Admin" || result.role === "Moderator") {
+    if (result.role !== "User") {
       throw new Error("Tài khoản quản trị vui lòng đăng nhập tại cổng quản trị.");
     }
     save(result);

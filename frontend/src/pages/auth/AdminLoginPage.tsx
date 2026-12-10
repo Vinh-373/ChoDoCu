@@ -7,6 +7,7 @@ import { LogoMark } from "../../components/layout/Logo";
 import { useAuth } from "../../contexts/AuthContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { getErrorMessage } from "../../utils/error";
+import { getAdminDestination } from "../../utils/adminDestination";
 
 export default function AdminLoginPage() {
   useDocumentTitle("Đăng nhập quản trị");
@@ -19,7 +20,7 @@ export default function AdminLoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to={user.role === "Admin" || user.role === "Moderator" ? "/quan-tri" : "/"} replace />;
+  if (user) return <Navigate to={user.role !== "User" ? getAdminDestination(user) : "/"} replace />;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -27,7 +28,8 @@ export default function AdminLoginPage() {
     setBusy(true);
     try {
       await loginAdmin({ email: email.trim(), matKhau });
-      navigate(from, { replace: true });
+      const signedIn = JSON.parse(localStorage.getItem("chodocu.user") ?? "null");
+      navigate(from === "/quan-tri" ? getAdminDestination(signedIn) : from, { replace: true });
     } catch (err) {
       setError(getErrorMessage(err, "Đăng nhập quản trị không thành công."));
     } finally {

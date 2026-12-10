@@ -37,12 +37,15 @@ import AdminLoginPage from "./pages/auth/AdminLoginPage";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "./contexts/AuthContext";
 import AdminProfilePage from "./pages/admin/AdminProfilePage";
+import AdminRoles from "./pages/admin/AdminRoles";
+import AdminForbidden from "./pages/admin/AdminForbidden";
+import { getAdminDestination } from "./utils/adminDestination";
 
 export default function App() {
   const { user } = useAuth();
   return (
     <Routes>
-      <Route path="quan-tri/dang-nhap" element={user ? <Navigate to={user.role === "Admin" || user.role === "Moderator" ? "/quan-tri" : "/"} replace /> : <AdminLoginPage />} />
+      <Route path="quan-tri/dang-nhap" element={user ? <Navigate to={user.role !== "User" ? getAdminDestination(user) : "/"} replace /> : <AdminLoginPage />} />
       <Route element={<Layout />}>
         {/* Đăng nhập / đăng ký: khung hai cột riêng, rộng tối đa 7xl */}
         <Route element={<AuthLayout />}>
@@ -78,23 +81,20 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Route>
 
-        {/* Admin/Moderator ở ngoài ContainerLayout để dùng bố cục full-width riêng. */}
-        <Route element={<ProtectedRoute roles={["Admin", "Moderator"]} />}>
+        {/* Tài khoản có role quản trị (mọi role trừ User) dùng bố cục full-width. */}
+        <Route element={<ProtectedRoute roles={undefined} />}>
           <Route path="quan-tri" element={<AdminLayout />}>
-            <Route index element={<AdminHome />} />
             <Route path="ho-so" element={<AdminProfilePage />} />
-            <Route path="duyet-bai" element={<AdminApprove />} />
-            <Route path="bai-dang/:id" element={<AdminPostReview />} />
-            <Route element={<ProtectedRoute roles={["Admin"]} />}>
-              <Route path="thanh-toan" element={<AdminPayments />} />
-              <Route path="thanh-toan/:id" element={<AdminPaymentDetail />} />
-              <Route path="nguoi-dung" element={<AdminUsers />} />
-              <Route path="bao-cao" element={<AdminReports />} />
-              <Route path="danh-muc" element={<AdminCategories />} />
-              <Route path="banner" element={<AdminBanners />} />
-              <Route path="dich-vu" element={<AdminServices />} />
-              <Route path="dich-vu/them" element={<AdminServiceCreate />} />
-            </Route>
+            <Route path="khong-co-quyen" element={<AdminForbidden />} />
+            <Route element={<ProtectedRoute permission="Dashboard.Xem" />}><Route index element={<AdminHome />} /></Route>
+            <Route element={<ProtectedRoute permission="BaiDang.Duyet" />}><Route path="duyet-bai" element={<AdminApprove />} /><Route path="bai-dang/:id" element={<AdminPostReview />} /></Route>
+            <Route element={<ProtectedRoute permission="ThanhToan.Xem" />}><Route path="thanh-toan" element={<AdminPayments />} /><Route path="thanh-toan/:id" element={<AdminPaymentDetail />} /></Route>
+            <Route element={<ProtectedRoute permission="NguoiDung.Xem" />}><Route path="nguoi-dung" element={<AdminUsers />} /></Route>
+            <Route element={<ProtectedRoute permission="BaoCao.XuLy" />}><Route path="bao-cao" element={<AdminReports />} /></Route>
+            <Route element={<ProtectedRoute permission="DanhMuc.QuanLy" />}><Route path="danh-muc" element={<AdminCategories />} /></Route>
+            <Route element={<ProtectedRoute permission="Banner.QuanLy" />}><Route path="banner" element={<AdminBanners />} /></Route>
+            <Route element={<ProtectedRoute permission="DichVu.Xem" />}><Route path="dich-vu" element={<AdminServices />} /><Route path="dich-vu/them" element={<AdminServiceCreate />} /></Route>
+            <Route element={<ProtectedRoute permission="PhanQuyen.QuanLy" />}><Route path="phan-quyen" element={<AdminRoles />} /></Route>
           </Route>
         </Route>
       </Route>

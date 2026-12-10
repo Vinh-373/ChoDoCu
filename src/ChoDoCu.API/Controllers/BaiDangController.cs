@@ -246,5 +246,13 @@ public class BaiDangController : ControllerBase
         return NoContent();
     }
 
+    [HasPermission(AppPermissions.BaiDangDuyet)]
+    [HttpPut("{id:int}/quan-tri/trang-thai")]
+    public async Task<IActionResult> CapNhatTrangThaiQuanTri(int id, [FromBody] CapNhatTrangThaiQuanTriRequest request)
+    {
+        await _baiDangService.CapNhatTrangThaiQuanTriAsync(id, request.TrangThai, request.LyDo);
+        return NoContent();
+    }
+
     private int GetUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }

@@ -1,7 +1,7 @@
 namespace ChoDoCu.Application.Features.Category.DTOs;
 
-public record TaoDanhMucRequest(int? IdDanhMucCha, string TenDanhMuc, string? AnhDanhMuc);
-public record CapNhatDanhMucRequest(string TenDanhMuc, string? AnhDanhMuc, string TrangThai);
+public record TaoDanhMucRequest(int? IdDanhMucCha, string TenDanhMuc, string? AnhDanhMuc, List<int>? IdsThuocTinh = null);
+public record CapNhatDanhMucRequest(string TenDanhMuc, string? AnhDanhMuc, string TrangThai, int? IdDanhMucCha = null, List<int>? IdsThuocTinh = null);
 
 public record DanhMucResponse(
     int Id, int? IdDanhMucCha, string TenDanhMuc, string? AnhDanhMuc, string TrangThai,
@@ -16,4 +16,5 @@ public record ThuocTinhDanhMucResponse(
     int ThuTu,
     int? IdThuocTinhCha);
 
-public record ThuocTinhLuaChonResponse(string GiaTri, string Ten);
+public record ThuocTinhLuaChonResponse(string GiaTri, string Ten, string? IdGiaTriCha = null);
+public record GanThuocTinhDanhMucRequest(List<int> IdsThuocTinh);

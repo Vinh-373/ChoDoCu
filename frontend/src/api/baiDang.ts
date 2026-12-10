@@ -16,6 +16,11 @@ import type {
   TuChoiBaiDangRequest,
 } from "../types";
 
+export const ADMIN_POST_STATS_UPDATED_EVENT = "chodocu:admin-post-stats-updated";
+export function notifyAdminPostStatsUpdated() {
+  window.dispatchEvent(new Event(ADMIN_POST_STATS_UPDATED_EVENT));
+}
+
 function layDanhSachCuaToi(page?: number, pageSize?: number): Promise<PagedResult<BaiDang>>;
 function layDanhSachCuaToi(params: BaiDangCuaToiParams): Promise<PagedResult<BaiDangCuaToiResponse>>;
 function layDanhSachCuaToi(
@@ -64,6 +69,8 @@ export const baiDangApi = {
   tao: (data: TaoBaiDangRequest) =>
     client.post<BaiDang>("/bai-dang", data).then((r) => r.data),
   duyet: (id: number) => client.put(`/bai-dang/${id}/duyet`).then(() => undefined),
+  capNhatTrangThaiQuanTri: (id: number, trangThai: import("../types").TrangThaiBaiDang, lyDo?: string) =>
+    client.put(`/bai-dang/${id}/quan-tri/trang-thai`, { trangThai, lyDo }).then(() => undefined),
   /** Tin của người đang đăng nhập, mọi trạng thái. */
   cuaToi: layDanhSachCuaToi,
   /** Ẩn tin khỏi trang công khai / hiện lại. */

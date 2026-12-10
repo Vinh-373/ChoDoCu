@@ -38,6 +38,35 @@ public class DichVuAppService : IDichVuService
         return list.Select(ToResponse).ToList();
     }
 
+    public Task<int> DemLuotMuaThanhCongAsync()
+        => _uow.DichVus.DemLuotMuaThanhCongAsync();
+
+    public async Task<DichVuPhoBienResponse> LayGoiDuocMuaNhieuNhatAsync()
+    {
+        var result = await _uow.DichVus.LayGoiDuocMuaNhieuNhatAsync();
+        return new DichVuPhoBienResponse(result.TenDichVu, result.SoLuotMua);
+    }
+
+    public async Task<DoanhThuDichVuNamResponse> LayDoanhThuNamAsync(int nam)
+    {
+        var tuNgay = new DateTime(nam, 1, 1);
+        var denNgay = tuNgay.AddYears(1);
+        var cacThangCoGiaoDich = await _uow.DichVus.LayDoanhThuTheoThangAsync(tuNgay, denNgay);
+        var doanhThuTheoThang = Enumerable.Range(1, 12)
+            .Select(thang =>
+            {
+                var thongKe = cacThangCoGiaoDich.FirstOrDefault(x => x.Thang == thang);
+                return new DoanhThuDichVuThangResponse(thang, thongKe?.DoanhThu ?? 0m, thongKe?.LuotMua ?? 0);
+            })
+            .ToList();
+
+        return new DoanhThuDichVuNamResponse(
+            nam,
+            doanhThuTheoThang.Sum(x => x.DoanhThu),
+            doanhThuTheoThang.Sum(x => x.LuotMua),
+            doanhThuTheoThang);
+    }
+
     // Tạo mới một gói dịch vụ
     public async Task<DichVuResponse> TaoAsync(TaoDichVuRequest request)
     {

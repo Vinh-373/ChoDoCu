@@ -817,4 +817,42 @@ public async Task TuChoiAsync(int id, string? lyDo)
     await _thongBaoNotifier.GuiThongBaoMoiAsync(idNguoiDung, response);
 }
 
+public async Task CapNhatTrangThaiQuanTriAsync(int id, TrangThaiBaiDang trangThai, string? lyDo)
+{
+    if (!Enum.IsDefined(trangThai))
+        throw new DomainException("Trạng thái bài đăng không hợp lệ.");
+
+    var baiDang = await _uow.BaiDangs.GetByIdAsync(id)
+        ?? throw new NotFoundException(nameof(BaiDang), id);
+    if (baiDang.TrangThai == trangThai) return;
+
+    if (baiDang.TrangThai == TrangThaiBaiDang.BiTuChoi)
+        throw new DomainException("Bài đăng đã bị từ chối nên không thể thay đổi trạng thái.");
+
+    if (baiDang.TrangThai == TrangThaiBaiDang.DaDuyet && trangThai == TrangThaiBaiDang.BiTuChoi)
+        throw new DomainException("Bài đăng đã được duyệt nên không thể chuyển sang trạng thái bị từ chối.");
+
+    if (trangThai == TrangThaiBaiDang.DaDuyet && baiDang.TrangThai == TrangThaiBaiDang.ChoDuyet)
+    {
+        await DuyetAsync(id);
+        return;
+    }
+    if (trangThai == TrangThaiBaiDang.BiTuChoi && baiDang.TrangThai == TrangThaiBaiDang.ChoDuyet)
+    {
+        await TuChoiAsync(id, lyDo);
+        return;
+    }
+    if (trangThai == TrangThaiBaiDang.BiTuChoi)
+        await _tuChoiValidator.ValidateAndThrowAsync(new TuChoiBaiDangRequest(lyDo));
+    if (trangThai == TrangThaiBaiDang.DaBan
+        && baiDang.TrangThai is not (TrangThaiBaiDang.DaDuyet or TrangThaiBaiDang.DaAn))
+        throw new DomainException("Chỉ bài đã duyệt hoặc đang ẩn mới có thể chuyển sang đã bán.");
+
+    baiDang.TrangThai = trangThai;
+    baiDang.LyDoTuChoi = trangThai == TrangThaiBaiDang.BiTuChoi ? lyDo!.Trim() : null;
+    if (trangThai == TrangThaiBaiDang.DaDuyet)
+        baiDang.NgayHetHan ??= DateTime.Now.AddDays(SoNgayHienThi);
+    await _uow.SaveChangesAsync();
+}
+
 }

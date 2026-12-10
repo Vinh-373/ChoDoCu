@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { dichVuApi } from "../../api/dichVu";
 import Icon from "../../components/common/Icon";
@@ -8,23 +8,35 @@ import Pagination from "../../components/common/Pagination";
 import { useToast } from "../../contexts/ToastContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useFetch } from "../../hooks/useFetch";
-import { formatDate, formatPrice } from "../../utils/format";
+import { formatPrice } from "../../utils/format";
 import { getErrorMessage } from "../../utils/error";
 import type { DichVuQuanTri, DichVuQuanTriRequest } from "../../types";
 
 const PAGE_SIZE = 8;
 const EMPTY_FORM: DichVuQuanTriRequest = { tenDichVu: "", gia: 0, thoiGianDichVu: 30, luotDay: 0, luotDang: 0 };
 
-// DỮ LIỆU MINH HỌA: backend chưa có API doanh thu/lượt mua tổng hợp cho quản trị viên.
-// Cần endpoint thống kê theo tháng, trả về doanh thu, số đơn, số người mua và trạng thái thanh toán.
-const SAMPLE_MONTHS = [
-  { month: "Tháng 10/2026", revenue: 148_500_000, orders: 960, buyers: 412, change: "+4.2%", fill: 86 },
-  { month: "Tháng 9/2026", revenue: 142_500_000, orders: 940, buyers: 398, change: "+1.8%", fill: 78 },
-  { month: "Tháng 8/2026", revenue: 156_200_000, orders: 1_050, buyers: 430, change: "+8.5%", fill: 100 },
-  { month: "Tháng 7/2026", revenue: 132_000_000, orders: 880, buyers: 375, change: "−4.5%", fill: 68 },
-];
-
 const formatNumber = (value: number) => new Intl.NumberFormat("vi-VN").format(value);
+const formatRevenue = (value: number) => `${new Intl.NumberFormat("vi-VN").format(value)} đ`;
+
+function AnimatedServiceMetric({ value, format = formatNumber, animationKey }: { value: number | null; format?: (value: number) => string; animationKey: string }) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (value === null) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setCount(value); return; }
+    let frame = 0;
+    let startTime = 0;
+    setCount(0);
+    const tick = (time: number) => {
+      if (!startTime) startTime = time;
+      const progress = Math.min((time - startTime) / 900, 1);
+      setCount(Math.round(value * (1 - Math.pow(1 - progress, 3))));
+      if (progress < 1) frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [value, animationKey]);
+  return <>{value === null ? "—" : format(count)}</>;
+}
 
 export default function AdminServices() {
   useDocumentTitle("Quản lý gói dịch vụ");
@@ -32,35 +44,86 @@ export default function AdminServices() {
   const toast = useToast();
   // Endpoint admin trả về cả gói đang hoạt động lẫn đã ngừng bán, khác API public chỉ trả gói hoạt động.
   const { data, loading, error, reload } = useFetch(() => dichVuApi.danhSachQuanTri(), []);
+  const { data: purchaseCount, loading: purchaseCountLoading, error: purchaseCountError, reload: reloadPurchaseCount } = useFetch(() => dichVuApi.demLuotMuaThanhCong(), []);
+  const { data: popularPurchase, loading: popularPurchaseLoading, error: popularPurchaseError, reload: reloadPopularPurchase } = useFetch(() => dichVuApi.goiDuocMuaNhieuNhat(), []);
+  const currentYear = new Date().getFullYear();
+  const [selectedRevenueYear, setSelectedRevenueYear] = useState(currentYear);
+  const { data: annualRevenue, loading: annualRevenueLoading, error: annualRevenueError, reload: reloadAnnualRevenue } = useFetch(() => dichVuApi.doanhThuNam(selectedRevenueYear), [selectedRevenueYear]);
   const [keyword, setKeyword] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
-  const [durationFilter, setDurationFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<DichVuQuanTri | null>(null);
   const [form, setForm] = useState<DichVuQuanTriRequest>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [statusBusyId, setStatusBusyId] = useState<number | null>(null);
+  const [statusOverrides, setStatusOverrides] = useState<Record<number, string>>({});
+  const [metricAnimationKey, setMetricAnimationKey] = useState(0);
+  const [showSkeleton, setShowSkeleton] = useState(true);
+  const [showLayoutSkeleton, setShowLayoutSkeleton] = useState(true);
+  const skeletonStartedAt = useRef(Date.now());
+  const [filterSkeleton, setFilterSkeleton] = useState(false);
+  const filterTimer = useRef<number | null>(null);
+  const [showRevenueSkeleton, setShowRevenueSkeleton] = useState(true);
+  const revenueSkeletonStartedAt = useRef(Date.now());
+  const isLoading = loading || purchaseCountLoading || popularPurchaseLoading;
+  const serviceItems = (data ?? []).map((item) => statusOverrides[item.id] ? { ...item, trangThai: statusOverrides[item.id] } : item);
 
   // Tìm kiếm/lọc trên danh sách thật đã tải từ GET /api/dich-vu/quan-tri.
   const filtered = useMemo(() => {
     const q = keyword.trim().toLocaleLowerCase("vi");
-    return (data ?? []).filter((item) => {
+    return serviceItems.filter((item) => {
       const matchesKeyword = !q || item.tenDichVu.toLocaleLowerCase("vi").includes(q) || String(item.id).includes(q);
       const matchesStatus = statusFilter === "all" || item.trangThai === statusFilter;
-      const matchesDuration = durationFilter === "all" || item.thoiGianDichVu <= Number(durationFilter);
-      return matchesKeyword && matchesStatus && matchesDuration;
+      return matchesKeyword && matchesStatus;
     });
-  }, [data, keyword, statusFilter, durationFilter]);
+  }, [data, keyword, statusFilter, statusOverrides]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const visibleItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  // Các KPI có thể tính từ metadata thật của danh sách gói dịch vụ; đây là hạn mức cấu hình,
-  // không phải lượt đăng/đẩy đã dùng. Doanh thu và người mua được ghi nhãn minh họa bên dưới.
-  const activeCount = (data ?? []).filter((item) => item.trangThai === "HoatDong").length;
-  const inactiveCount = (data ?? []).length - activeCount;
-  const totalPostingQuota = (data ?? []).reduce((sum, item) => sum + item.luotDang, 0);
-  const liveValue = (value: number) => loading ? "…" : error ? "—" : formatNumber(value);
+// Tổng gói và trạng thái lấy từ danh sách dịch vụ; lượt mua lấy từ các bản ghi thanh toán thành công.
+  const activeCount = serviceItems.filter((item) => item.trangThai === "HoatDong").length;
+  const inactiveCount = serviceItems.length - activeCount;
+  const totalPostingQuota = serviceItems.reduce((sum, item) => sum + item.luotDang, 0);
+  const popularPlanName = popularPurchase?.tenDichVu?.trim() || null;
+  const isRevenueLoading = annualRevenueLoading || (!annualRevenueError && annualRevenue?.nam !== selectedRevenueYear);
+  const refreshRevenue = () => { revenueSkeletonStartedAt.current = Date.now(); setShowRevenueSkeleton(true); reloadAnnualRevenue(); };
+  const liveValue = (value: number) => isLoading ? "…" : error ? "—" : formatNumber(value);
+  const refreshServices = () => { skeletonStartedAt.current = Date.now(); setShowLayoutSkeleton(true); setMetricAnimationKey((key) => key + 1); reload(); reloadPurchaseCount(); reloadPopularPurchase(); };
+
+  const changeStatusFilter = (value: string) => {
+    setStatusFilter(value);
+    setPage(1);
+    setFilterSkeleton(true);
+    if (filterTimer.current !== null) window.clearTimeout(filterTimer.current);
+    filterTimer.current = window.setTimeout(() => { setFilterSkeleton(false); filterTimer.current = null; }, 420);
+  };
+
+  useEffect(() => () => { if (filterTimer.current !== null) window.clearTimeout(filterTimer.current); }, []);
+
+  useEffect(() => {
+    if (isRevenueLoading) {
+      setShowRevenueSkeleton(true);
+      if (annualRevenueLoading) revenueSkeletonStartedAt.current = Date.now();
+      return;
+    }
+    const remaining = Math.max(0, 500 - (Date.now() - revenueSkeletonStartedAt.current));
+    const timer = window.setTimeout(() => setShowRevenueSkeleton(false), remaining);
+    return () => window.clearTimeout(timer);
+  }, [isRevenueLoading, annualRevenueLoading, annualRevenueError, annualRevenue, selectedRevenueYear]);
+
+  useEffect(() => {
+    if (isLoading) {
+      setShowSkeleton(true);
+      setShowLayoutSkeleton(true);
+      skeletonStartedAt.current = Date.now();
+      return;
+    }
+    const remaining = Math.max(0, 700 - (Date.now() - skeletonStartedAt.current));
+    const timer = window.setTimeout(() => { setShowSkeleton(false); setShowLayoutSkeleton(false); }, remaining);
+    return () => window.clearTimeout(timer);
+  }, [isLoading, data, purchaseCount, popularPurchase]);
 
   const openCreate = () => navigate("/quan-tri/dich-vu/them");
   const openEdit = (item: DichVuQuanTri) => {
@@ -94,65 +157,84 @@ export default function AdminServices() {
     const action = isActive ? "ngừng bán" : "kích hoạt lại";
     if (!window.confirm(`Bạn có chắc muốn ${action} gói “${item.tenDichVu}”?`)) return;
     setBusyId(item.id);
+    setStatusBusyId(item.id);
     try {
       if (isActive) await dichVuApi.ngungBan(item.id);
       else await dichVuApi.kichHoat(item.id);
       toast(isActive ? "Đã ngừng bán gói dịch vụ." : "Đã kích hoạt gói dịch vụ.", "ok");
-      reload();
+      setStatusOverrides((current) => ({ ...current, [item.id]: isActive ? "NgungHoatDong" : "HoatDong" }));
+      setStatusBusyId(null);
+      setBusyId(null);
     } catch (err) {
       toast(getErrorMessage(err), "error");
     } finally {
       setBusyId(null);
+      setStatusBusyId(null);
     }
   };
 
   return (
     <div className="admin-service-page">
-      <header className="admin-service-heading">
+      <header className={`admin-service-heading${showSkeleton ? " is-loading" : ""}`}>
         <div>
-          <span className="admin-service-kicker">QUẢN TRỊ HỆ THỐNG · GÓI DỊCH VỤ</span>
-          <h1 className="admin-page-title">Quản lý gói dịch vụ</h1>
-          <p>Quản lý các gói đăng tin và quyền lợi người bán trên Chợ Đồ Cũ.</p>
+          {showSkeleton ? <><div className="admin-service-breadcrumb"><i /><b>·</b><i /></div><h1 className="admin-page-title"><i /></h1><p className="admin-service-heading-copy"><i /></p></> : <><div className="admin-service-breadcrumb"><span>QUẢN LÝ KINH DOANH DỊCH VỤ</span><b>·</b> Doanh thu &amp; gói dịch vụ</div><h1 className="admin-page-title">Quản lý gói dịch vụ</h1><p>Quản lý danh sách gói, giá bán, lượt sử dụng và theo dõi doanh thu dịch vụ trên hệ thống.</p></>}
         </div>
-        <button type="button" className="btn" onClick={openCreate}><Icon name="plus" size={17} /> Tạo gói dịch vụ</button>
+        <div className={`admin-service-heading-actions${showSkeleton ? " is-loading" : ""}`}>
+          {showSkeleton ? <><i /><i /><i /></> : <><button type="button" className="btn btn-sm admin-refresh-button" onClick={() => { const rows = serviceItems.map((item) => [item.id, item.tenDichVu, item.gia, item.thoiGianDichVu, item.luotDang, item.luotDay, item.trangThai].join(",")); const csv = ["Ma goi,Ten goi,Gia,Thoi han,Luot dang,Luot day,Trang thai", ...rows].join("\n"); const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" })); link.download = "goi-dich-vu.csv"; link.click(); URL.revokeObjectURL(link.href); }}><Icon name="download" size={16} /> Xuất báo cáo</button><button type="button" className="btn" onClick={openCreate}><Icon name="plus" size={17} /> Tạo gói dịch vụ</button><button type="button" className="btn btn-sm admin-refresh-button" onClick={refreshServices} disabled={isLoading}><span className={isLoading ? "admin-refresh-icon is-spinning" : "admin-refresh-icon"}><Icon name="refresh" size={15} /></span>{isLoading ? "Đang tải…" : "Làm mới dữ liệu"}</button></>}
+        </div>
       </header>
 
+      {showLayoutSkeleton && statusBusyId === null && <AdminSkeleton variant="posts" label="Đang tải trang quản lý gói dịch vụ" />}
+      {!showLayoutSkeleton && <>
+      {showSkeleton ? <div className="admin-service-loading" role="status" aria-label="Đang tải dữ liệu gói dịch vụ">
+        <section className="admin-service-overview admin-service-skeleton-overview">
+          <div className="admin-service-overview-heading"><span>01</span><div><h2><i /></h2><p><i /></p></div></div>
+          <div className="admin-service-skeleton-kpis">{Array.from({ length: 4 }, (_, index) => <article className={`admin-service-kpi ${["orange", "green", "blue", "purple"][index]}`} key={index}><i /><span /><strong /><small /></article>)}</div>
+          <div className="admin-service-kpi-note">&nbsp;</div>
+        </section>
+        <section className="admin-service-overview admin-service-skeleton-overview">
+          <section className="admin-service-panel">
+            <div className="admin-service-toolbar"><div className="admin-service-search"><i /><span /></div><i className="admin-service-skeleton-filter" /><span className="admin-service-count"><i /></span></div>
+            <div className="admin-service-table-wrap"><table className="admin-service-table admin-service-skeleton-table"><thead><tr>{["TÊN GÓI DỊCH VỤ", "QUYỀN LỢI", "CHU KỲ", "GIÁ BÁN", "TRẠNG THÁI", "THAO TÁC"].map((_, heading) => <th key={heading}><i /></th>)}</tr></thead><tbody>{Array.from({ length: 5 }, (_, index) => <tr key={index}>{Array.from({ length: 6 }, (_, cell) => <td key={cell}><i className={cell === 0 ? "is-name" : cell === 3 ? "is-price" : ""} /></td>)}</tr>)}</tbody></table></div>
+          </section>
+        </section>
+      </div> : <section className="admin-service-overview">
+        <div className="admin-service-overview-heading"><span>01</span><div><h2>Quản lý gói dịch vụ</h2><p>Tổng quan danh mục và tình trạng các gói hiện hành</p></div></div>
       <section className="admin-service-kpis" aria-label="Tổng quan gói dịch vụ">
-        <article className="admin-service-kpi"><span>Tổng số gói</span><strong>{liveValue(data?.length ?? 0)}</strong><small>Từ danh sách quản trị</small><i className="orange"><Icon name="tag" size={16} /></i></article>
-        <article className="admin-service-kpi"><span>Đang kinh doanh</span><strong>{liveValue(activeCount)}</strong><small>Trạng thái HoatDong</small><i className="green"><Icon name="check" size={16} /></i></article>
-        <article className="admin-service-kpi"><span>Doanh thu tháng này</span><strong className="admin-service-demo-value">142.500.000 đ</strong><small><b className="admin-service-demo-label">Dữ liệu minh họa</b></small><i className="yellow">₫</i></article>
-        <article className="admin-service-kpi"><span>Lượt mua trong tháng</span><strong className="admin-service-demo-value">1.290</strong><small><b className="admin-service-demo-label">Dữ liệu minh họa</b></small><i className="purple">♙</i></article>
+        <article className="admin-service-kpi orange"><span>TỔNG SỐ GÓI DỊCH VỤ</span><strong><AnimatedServiceMetric value={error ? null : data?.length ?? 0} animationKey={`total-${metricAnimationKey}`} /></strong><small><b>↗ Danh mục dịch vụ</b> &nbsp;Tất cả gói hiện có</small><i><Icon name="grid" size={17} /></i></article>
+        <article className="admin-service-kpi green"><span>GÓI ĐANG HOẠT ĐỘNG</span><strong><AnimatedServiceMetric value={error ? null : activeCount} animationKey={`active-${metricAnimationKey}`} /></strong><small><b>● Đang hiển thị</b> &nbsp;cho khách hàng</small><i><Icon name="check" size={17} /></i></article>
+        <article className="admin-service-kpi blue"><span>LƯỢT MUA GÓI</span><strong className="admin-service-stat-value"><AnimatedServiceMetric value={purchaseCountError ? null : purchaseCount} animationKey={`purchases-${metricAnimationKey}`} /></strong><small><b>{purchaseCountError ? "Không tải được thống kê" : "Thanh toán thành công"}</b> &nbsp;tổng lượt mua</small><i>♧</i></article>
+        <article className="admin-service-kpi purple"><span>GÓI ĐƯỢC ƯA CHUỘNG</span><strong className="admin-service-popular-value">{popularPurchaseError ? "Lỗi tải dữ liệu" : popularPlanName ?? "—"}</strong><small><b>{popularPurchaseError ? "Không tải được thống kê" : popularPurchase && popularPurchase.soLuotMua > 0 ? <><AnimatedServiceMetric value={popularPurchase.soLuotMua} animationKey={`popular-${metricAnimationKey}`} /> lượt mua</> : "Chưa có thanh toán thành công"}</b>{!popularPurchaseError && popularPurchase?.soLuotMua ? " · phổ biến nhất" : ""}</small><i>♛</i></article>
       </section>
+      <p className="admin-service-kpi-note">Chỉ tính các giao dịch có trạng thái thanh toán thành công.</p>
+      </section>}
 
-      <section className="admin-service-panel">
+      {!showSkeleton && <section className="admin-service-overview"><section className="admin-service-panel">
         <div className="admin-service-toolbar">
           <label className="admin-service-search"><Icon name="search" size={17} /><input aria-label="Tìm gói dịch vụ" placeholder="Tìm tên gói hoặc mã gói..." value={keyword} onChange={(e) => { setKeyword(e.target.value); setPage(1); }} /></label>
-          <label className="admin-service-filter"><span className="sr-only">Lọc trạng thái</span><select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}><option value="all">Mọi trạng thái</option><option value="HoatDong">Đang hoạt động</option><option value="NgungHoatDong">Ngừng hoạt động</option></select></label>
-          <label className="admin-service-filter"><span className="sr-only">Lọc thời hạn</span><select value={durationFilter} onChange={(e) => { setDurationFilter(e.target.value); setPage(1); }}><option value="all">Mọi thời hạn</option><option value="30">Tối đa 30 ngày</option><option value="90">Tối đa 90 ngày</option><option value="365">Tối đa 365 ngày</option></select></label>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={reload}><Icon name="left" size={15} /> Làm mới</button>
+          <label className="admin-service-filter"><span className="sr-only">Lọc trạng thái</span><select value={statusFilter} onChange={(e) => changeStatusFilter(e.target.value)}><option value="all">Mọi trạng thái</option><option value="HoatDong">Đang hoạt động</option><option value="NgungHoatDong">Ngừng hoạt động</option></select></label>
+          <span className="admin-service-count">{filtered.length} gói dịch vụ</span>
         </div>
 
-        {loading ? <AdminSkeleton variant="table" label="Đang tải danh sách gói dịch vụ" /> : error ? <ErrorBox message={error} onRetry={reload} /> : !data || data.length === 0 ? (
+        {filterSkeleton ? <AdminSkeleton variant="table" label="Đang lọc danh sách gói dịch vụ" /> : error ? <ErrorBox message={error} onRetry={reload} /> : !data || data.length === 0 ? (
           <Empty title="Chưa có gói dịch vụ" ><button type="button" className="btn btn-sm" onClick={openCreate}>Tạo gói đầu tiên</button></Empty>
         ) : filtered.length === 0 ? <Empty title="Không tìm thấy gói phù hợp" /> : (
           <>
             <div className="admin-service-table-wrap">
               <table className="admin-service-table">
-                <thead><tr><th><input type="checkbox" aria-label="Chọn tất cả gói trên trang" disabled /></th><th>TÊN GÓI DỊCH VỤ</th><th>GIÁ GÓI</th><th>THỜI HẠN</th><th>LƯỢT ĐĂNG</th><th>LƯỢT ĐẨY</th><th>TRẠNG THÁI</th><th>NGÀY TẠO</th><th>THAO TÁC</th></tr></thead>
+                <thead><tr><th>TÊN GÓI DỊCH VỤ</th><th>QUYỀN LỢI</th><th>CHU KỲ</th><th>GIÁ BÁN</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
                 <tbody>{visibleItems.map((item) => {
                   const isActive = item.trangThai === "HoatDong";
+                  if (statusBusyId === item.id) return <tr key={item.id} className="admin-service-busy-row" aria-label={`Đang cập nhật ${item.tenDichVu}`}><td colSpan={6}><div className="admin-service-row-skeleton" role="status" aria-label={`Đang cập nhật trạng thái gói ${item.tenDichVu}`}>{Array.from({ length: 6 }, (_, cell) => <i key={cell} className={cell === 0 ? "is-name" : cell === 3 ? "is-price" : ""} />)}</div></td></tr>;
                   return <tr key={item.id}>
-                    <td><input type="checkbox" aria-label={`Chọn gói ${item.tenDichVu}`} disabled /></td>
                     <td><div className="admin-service-name"><span className={`admin-service-plan-icon plan-${item.id % 4}`}><Icon name="tag" size={15} /></span><span><strong>{item.tenDichVu}</strong><small>Mã gói #{item.id}</small></span></div></td>
-                    <td><strong className="admin-service-price">{formatPrice(item.gia)}</strong></td>
-                    <td>{item.thoiGianDichVu} ngày</td>
-                    <td><span className="admin-service-quota">{formatNumber(item.luotDang)} lượt</span></td>
-                    <td><span className="admin-service-quota">{formatNumber(item.luotDay)} lượt</span></td>
+                    <td><span className="admin-service-benefit">+ {formatNumber(item.luotDay)} lượt đẩy tin</span><small className="admin-service-subcell">{formatNumber(item.luotDang)} lượt đăng</small></td>
+                    <td><strong>{item.thoiGianDichVu} ngày</strong><small className="admin-service-subcell">mỗi chu kỳ</small></td>
+                    <td><strong className="admin-service-price">{formatPrice(item.gia)}</strong><small className="admin-service-subcell">đã gồm thuế</small></td>
                     <td><span className={`admin-service-status ${isActive ? "is-active" : "is-inactive"}`}><i />{isActive ? "Đang bán" : "Ngừng bán"}</span></td>
-                    <td>{formatDate(item.ngayTao)}</td>
                     <td><div className="admin-service-row-actions">
-                      <button type="button" className="admin-service-icon-button" aria-label={`Sửa ${item.tenDichVu}`} title="Sửa gói" onClick={() => openEdit(item)}><Icon name="edit" size={16} /></button>
-                      <button type="button" role="switch" aria-checked={isActive} aria-label={`${isActive ? "Ngừng bán" : "Kích hoạt"} ${item.tenDichVu}`} title={isActive ? "Ngừng bán" : "Kích hoạt lại"} className={`admin-service-switch ${isActive ? "is-on" : ""}`} disabled={busyId === item.id} onClick={() => void toggleStatus(item)}><span /></button>
+                      <button type="button" className="admin-service-edit-button" onClick={() => openEdit(item)}><Icon name="edit" size={15} /> Chỉnh sửa</button>
+                      <button type="button" role="switch" aria-checked={isActive} aria-label={`${isActive ? "Ngừng bán" : "Kích hoạt"} ${item.tenDichVu}`} title={isActive ? "Ngừng bán" : "Kích hoạt lại"} className={`admin-service-toggle-button ${isActive ? "is-on" : ""}`} disabled={busyId === item.id} onClick={() => void toggleStatus(item)}>{isActive ? "Tạm ẩn" : "Kích hoạt"}</button>
                     </div></td>
                   </tr>;
                 })}</tbody>
@@ -161,17 +243,25 @@ export default function AdminServices() {
             <div className="admin-service-table-footer"><span>Hiển thị {visibleItems.length} / {filtered.length} gói · {inactiveCount} gói đang ngừng bán · Tổng hạn mức đăng: {formatNumber(totalPostingQuota)}</span><Pagination page={page} totalPages={pageCount} onChange={setPage} /></div>
           </>
         )}
-      </section>
+      </section></section>}
 
-      <section className="admin-service-panel admin-service-revenue">
-        <div className="admin-service-section-heading"><div><span className="admin-service-kicker">THỐNG KÊ GÓI DỊCH VỤ</span><h2>Doanh thu & lượt mua theo tháng</h2><p>Dữ liệu minh họa — backend chưa có API tổng hợp giao dịch dành cho admin.</p></div><span className="admin-service-demo-pill">DỮ LIỆU MINH HỌA</span></div>
-        <div className="admin-service-revenue-summary">
-          <div><small>Doanh thu tháng gần nhất</small><strong>142.500.000 đ</strong><em>+4,2% · minh họa</em></div>
-          <div><small>Lượt mua trong tháng</small><strong>1.290</strong><em>+8,4% · minh họa</em></div>
-          <div><small>Gói đang kinh doanh</small><strong>{liveValue(activeCount)}</strong><em>Dữ liệu thật từ API danh sách</em></div>
-        </div>
-        <div className="admin-service-month-list">{SAMPLE_MONTHS.map((month) => <div className="admin-service-month" key={month.month}><span>{month.month}</span><strong>{formatPrice(month.revenue)}</strong><span>{formatNumber(month.orders)} đơn · {formatNumber(month.buyers)} người mua</span><span className={month.change.startsWith("+") ? "positive" : "negative"}>{month.change}</span><i><b style={{ width: `${month.fill}%` }} /></i></div>)}</div>
-      </section>
+      {!showSkeleton && <section className="admin-service-overview"><div className="admin-service-overview-heading"><span>02</span><div><h2>Doanh thu &amp; lượt mua tháng</h2><p>Thống kê hoạt động kinh doanh dịch vụ theo năm</p></div></div><section className="admin-service-panel admin-service-revenue">
+        <div className="admin-service-section-heading"><div><span className="admin-service-kicker">THỐNG KÊ GÓI DỊCH VỤ</span><h2>Doanh thu theo tháng năm {selectedRevenueYear}</h2><p>Chỉ tính các giao dịch có trạng thái thanh toán thành công.</p></div><div className="admin-service-revenue-tools"><label><span className="sr-only">Chọn năm thống kê</span><select value={selectedRevenueYear} onChange={(event) => { revenueSkeletonStartedAt.current = Date.now(); setShowRevenueSkeleton(true); setSelectedRevenueYear(Number(event.target.value)); }}>{Array.from({ length: 11 }, (_, index) => currentYear - index).map((year) => <option value={year} key={year}>{year}</option>)}</select></label><button type="button" className="btn btn-sm admin-refresh-button" onClick={refreshRevenue} disabled={isRevenueLoading}><span className={isRevenueLoading ? "admin-refresh-icon is-spinning" : "admin-refresh-icon"}><Icon name="refresh" size={15} /></span>{isRevenueLoading ? "Đang tải…" : "Làm mới dữ liệu"}</button></div></div>
+        {showRevenueSkeleton ? <div className="admin-service-revenue-skeleton" role="status" aria-label={`Đang tải thống kê doanh thu năm ${selectedRevenueYear}`}>
+          <div className="admin-service-revenue-summary">{Array.from({ length: 3 }, (_, index) => <div className={`admin-service-revenue-card revenue-tone-${index}`} key={index}><i /><b /><i /></div>)}</div>
+          <div className="admin-service-month-list"><div className="admin-service-month-head"><i /><i /><i /><i /></div>{Array.from({ length: 12 }, (_, index) => <div className="admin-service-month-skeleton" key={index}><i /><i /><i /><i /></div>)}</div>
+        </div> : annualRevenueError ? <ErrorBox message={annualRevenueError} onRetry={refreshRevenue} /> : annualRevenue ? <>
+          <div className="admin-service-revenue-summary">
+            <div className="admin-service-revenue-card revenue-tone-0"><small>Tổng doanh thu năm</small><strong><AnimatedServiceMetric value={annualRevenue.tongDoanhThu} format={formatRevenue} animationKey={`revenue-${selectedRevenueYear}-${metricAnimationKey}`} /></strong><em>Năm {annualRevenue.nam} · thanh toán thành công</em></div>
+            <div className="admin-service-revenue-card revenue-tone-1"><small>Lượt mua trong năm</small><strong><AnimatedServiceMetric value={annualRevenue.tongLuotMua} animationKey={`year-purchases-${selectedRevenueYear}-${metricAnimationKey}`} /></strong><em>Năm {annualRevenue.nam} · thanh toán thành công</em></div>
+            <div className="admin-service-revenue-card revenue-tone-2"><small>Số gói đang hoạt động</small><strong>{liveValue(activeCount)}</strong><em>Dữ liệu từ danh sách gói dịch vụ</em></div>
+          </div>
+          <div className="admin-service-month-list">
+            <div className="admin-service-month-head"><span>THÁNG</span><span>DOANH THU</span><span>LƯỢT MUA</span><span>TỶ TRỌNG</span></div>
+            {annualRevenue.doanhThuTheoThang.map((month) => <div className="admin-service-month" key={month.thang}><span>Tháng {String(month.thang).padStart(2, "0")}</span><strong>{formatRevenue(month.doanhThu)}</strong><span>{formatNumber(month.luotMua)} lượt mua</span><i><b style={{ width: `${annualRevenue.tongDoanhThu ? Math.max(1, Math.round(month.doanhThu / annualRevenue.tongDoanhThu * 100)) : 0}%` }} /></i></div>)}
+          </div>
+        </> : null}
+      </section></section>}
 
       <section className="admin-service-plan-section">
         <div className="admin-service-section-heading"><div><span className="admin-service-kicker">DANH MỤC SẢN PHẨM</span><h2>Các gói dịch vụ hiện có</h2><p>Thông tin dưới đây lấy từ API quản trị, không dùng dữ liệu giả.</p></div></div>
@@ -192,6 +282,7 @@ export default function AdminServices() {
           </form>
         </section>
       </div>}
+      </>}
     </div>
   );
 }

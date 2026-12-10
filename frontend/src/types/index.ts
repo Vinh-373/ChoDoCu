@@ -7,6 +7,8 @@ export interface AuthResponse {
   idNguoiDung: number;
   hoTen: string;
   role: string;
+  roles?: string[];
+  permissions?: string[];
 }
 export interface DangNhapRequest {
   email: string;
@@ -329,7 +331,7 @@ export interface DanhMucGiaTriLuaChon {
 export interface DanhMucThuocTinh {
   id: number;
   tenThuocTinh: string;
-  kieuDuLieu: "Text" | "So" | "LuaChon";
+  kieuDuLieu: "Text" | "LuaChon" | "So"; // trước merger :   kieuDuLieu: "Text" | "So" | "LuaChon";
   batBuoc: boolean;
   danhSachLuaChon: DanhMucGiaTriLuaChon[];
   thuTu: number;

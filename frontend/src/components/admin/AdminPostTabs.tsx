@@ -13,7 +13,7 @@ const TABS: { key: "all" | "ChoDuyet" | "DaDuyet" | "BiTuChoi" | "archived"; lab
   { key: "ChoDuyet", label: "Chờ duyệt" },
   { key: "DaDuyet", label: "Đã duyệt" },
   { key: "BiTuChoi", label: "Bị từ chối" },
-  { key: "archived", label: "Đã ẩn / Đã bán" },
+  { key: "archived", label: "Đã ẩn " },
 ];
 
 export default function AdminPostTabs({ value, stats, onChange }: Props) {
@@ -38,14 +38,9 @@ export default function AdminPostTabs({ value, stats, onChange }: Props) {
               role="tab"
               aria-selected={active}
               onClick={() => onChange(tab.key === "archived" ? "DaAn" : tab.key)}
-              className={`-mb-px inline-flex shrink-0 items-center gap-space-xs border-0 border-b-2 bg-transparent px-0 pb-space-sm font-button-text text-button-text ${
-                active ? "border-primary-container text-primary" : "border-transparent text-on-surface-variant hover:text-on-surface"
-              }`}
+              className={`admin-post-status-tab admin-post-status-${tab.key} ${active ? "is-active" : ""} inline-flex shrink-0 items-center gap-space-xs rounded-lg border px-space-md py-space-sm font-button-text text-button-text`}
             >
               {tab.label}
-              <span className={`rounded-full px-space-xs font-caption-bold text-caption-bold ${active ? "bg-primary-fixed text-primary" : "bg-surface-container-high text-on-surface-variant"}`}>
-                {countByTab[tab.key].toLocaleString("vi-VN")}
-              </span>
             </button>
           );
         })}
@@ -58,7 +53,7 @@ export default function AdminPostTabs({ value, stats, onChange }: Props) {
               type="button"
               aria-pressed={value === status}
               onClick={() => onChange(status)}
-              className={`rounded-full border px-space-md py-space-xs font-caption-bold text-caption-bold ${
+              className={`admin-post-archive-filter admin-post-archive-${status === "DaAn" ? "hidden" : "sold"} rounded-full border px-space-md py-space-xs font-caption-bold text-caption-bold ${
                 value === status
                   ? "border-primary bg-primary-fixed text-primary"
                   : "border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low"

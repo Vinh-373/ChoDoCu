@@ -32,6 +32,9 @@ export function useFetch<T>(fetcher: () => Promise<T>, deps: DependencyList): Fe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, tick]);
 
-  const reload = useCallback(() => setTick((t) => t + 1), []);
+  const reload = useCallback(() => {
+    setLoading(true);
+    setTick((t) => t + 1);
+  }, []);
   return { data, loading, error, reload };
 }

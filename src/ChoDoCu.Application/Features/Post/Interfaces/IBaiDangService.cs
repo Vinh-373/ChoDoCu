@@ -42,4 +42,5 @@ public interface IBaiDangService
     Task GiaHanAsync(int id, int idNguoiDung);
     Task DuyetAsync(int id);
     Task TuChoiAsync(int id, string? lyDo);
+    Task CapNhatTrangThaiQuanTriAsync(int id, TrangThaiBaiDang trangThai, string? lyDo);
 }
