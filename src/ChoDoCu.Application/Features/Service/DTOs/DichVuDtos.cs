@@ -25,3 +25,13 @@ public record DichVuResponse(
     int LuotDang,
     DateTime NgayTao,
     string TrangThai);
+
+public record DichVuPhoBienResponse(string? TenDichVu, int SoLuotMua);
+
+public record DoanhThuDichVuThangResponse(int Thang, decimal DoanhThu, int LuotMua);
+
+public record DoanhThuDichVuNamResponse(
+    int Nam,
+    decimal TongDoanhThu,
+    int TongLuotMua,
+    IReadOnlyList<DoanhThuDichVuThangResponse> DoanhThuTheoThang);

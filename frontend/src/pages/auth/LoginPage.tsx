@@ -10,6 +10,7 @@ import SubmitButton from "../../components/auth/SubmitButton";
 import { useAuth } from "../../contexts/AuthContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { getErrorMessage } from "../../utils/error";
+import { getAdminDestination } from "../../utils/adminDestination";
 
 /** Trang con của AuthLayout: khung hai cột do AuthLayout lo, ở đây chỉ có form. */
 export default function LoginPage() {
@@ -24,7 +25,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to={user.role === "Admin" || user.role === "Moderator" ? "/quan-tri" : from} replace />;
+  if (user) return <Navigate to={user.role !== "User" ? getAdminDestination(user) : from} replace />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();

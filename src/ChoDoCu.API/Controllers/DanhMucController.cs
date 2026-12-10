@@ -17,9 +17,42 @@ public class DanhMucController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetCay() => Ok(await _service.GetCayDanhMucAsync());
 
+    [HasPermission(AppPermissions.DanhMucQuanLy)]
+    [HttpGet("admin/danh-sach")]
+    public async Task<IActionResult> GetDanhSachQuanTri() => Ok(await _service.GetCayDanhMucAsync());
+
+    [HasPermission(AppPermissions.DanhMucQuanLy)]
+    [HttpGet("admin/tong-so")]
+    public async Task<IActionResult> GetTongSo() => Ok(await _service.GetTongSoAsync());
+
+    [HasPermission(AppPermissions.DanhMucQuanLy)]
+    [HttpGet("admin/dang-hoat-dong")]
+    public async Task<IActionResult> GetSoDangHoatDong() => Ok(await _service.GetSoDangHoatDongAsync());
+
+    [HasPermission(AppPermissions.DanhMucQuanLy)]
+    [HttpGet("admin/ngung-hoat-dong")]
+    public async Task<IActionResult> GetSoNgungHoatDong() => Ok(await _service.GetSoNgungHoatDongAsync());
+
+    [HasPermission(AppPermissions.DanhMucQuanLy)]
+    [HttpGet("admin/danh-muc-chinh")]
+    public async Task<IActionResult> GetSoDanhMucChinh() => Ok(await _service.GetSoDanhMucChinhAsync());
+
     [HttpGet("{id:int}/thuoc-tinh")]
     public async Task<IActionResult> GetThuocTinh(int id, [FromQuery] int? idHang)
         => Ok(await _service.GetThuocTinhDanhMucAsync(id, idHang));
+
+    [HasPermission(AppPermissions.DanhMucQuanLy)]
+    [HttpGet("thuoc-tinh")]
+    public async Task<IActionResult> GetAllThuocTinh()
+        => Ok(await _service.GetAllThuocTinhAsync());
+
+    [HasPermission(AppPermissions.DanhMucQuanLy)]
+    [HttpPut("{id:int}/thuoc-tinh")]
+    public async Task<IActionResult> GanThuocTinh(int id, GanThuocTinhDanhMucRequest request)
+    {
+        await _service.GanThuocTinhAsync(id, request.IdsThuocTinh);
+        return Ok(await _service.GetThuocTinhDanhMucAsync(id, null));
+    }
 
     [HasPermission(AppPermissions.DanhMucQuanLy)]
     [HttpPost]

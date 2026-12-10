@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# Local build verification output
+/.build-check/
+
 # User-specific files
 *.rsuser
 *.suo
@@ -489,7 +492,8 @@ $RECYCLE.BIN/
 !src/ChoDoCu.Infrastructure/Migrations/
 !src/ChoDoCu.Infrastructure/Migrations/*.cs
 
-!src/ChoDoCu.API/appsettings.json
+# Local application settings may contain credentials; commit appsettings.example.json instead.
+src/ChoDoCu.API/appsettings.json
 
 # File cục bộ, không đưa lên git
 repomix-output.xml

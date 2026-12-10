@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { baiDangApi } from "../../api/baiDang";
+import { baiDangApi, notifyAdminPostStatsUpdated } from "../../api/baiDang";
 import { danhMucApi } from "../../api/danhMuc";
 import AdminBulkBar from "../../components/admin/AdminBulkBar";
 import AdminPostStats from "../../components/admin/AdminPostStats";
@@ -14,6 +14,8 @@ import { useFetch } from "../../hooks/useFetch";
 import type { BaiDangQuanTriResponse, DanhMuc, TrangThaiBaiDang } from "../../types";
 import { getErrorMessage } from "../../utils/error";
 import RejectPostDialog from "./RejectPostDialog";
+import AdminSkeleton from "../../components/admin/AdminSkeleton";
+import Icon from "../../components/common/Icon";
 
 function flattenCategories(categories: DanhMuc[], depth = 0): { id: number; label: string }[] {
   return categories.flatMap((category) => [
@@ -35,12 +37,22 @@ export default function AdminApprove() {
   const [keyword, setKeyword] = useState("");
   const [debouncedKeyword, setDebouncedKeyword] = useState("");
   const [categoryId, setCategoryId] = useState("");
+  const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
+  const [hoveredCategoryId, setHoveredCategoryId] = useState<number | null>(null);
+  const [dateMenuOpen, setDateMenuOpen] = useState(false);
+  const categoryMenuCloseTimer = useRef<number | null>(null);
+  const dateMenuCloseTimer = useRef<number | null>(null);
+  const [dateOrder, setDateOrder] = useState<"newest" | "oldest">("newest");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [rejectingPosts, setRejectingPosts] = useState<BaiDangQuanTriResponse[] | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showLayoutSkeleton, setShowLayoutSkeleton] = useState(true);
+  const skeletonStartedAt = useRef(Date.now());
+  const [showTableSkeleton, setShowTableSkeleton] = useState(true);
+  const tableSkeletonStartedAt = useRef(Date.now());
 
   const tab = getTab(searchParams.get("trangThai"));
   const status = tab === "all" ? undefined : tab as TrangThaiBaiDang;
@@ -58,6 +70,18 @@ export default function AdminApprove() {
   const categories = useFetch(() => danhMucApi.layCay(), []);
 
   useEffect(() => {
+    tableSkeletonStartedAt.current = Date.now();
+    setShowTableSkeleton(true);
+  }, [status, debouncedKeyword, categoryId, page, pageSize, dateOrder]);
+
+  useEffect(() => {
+    if (list.loading) return;
+    const remaining = Math.max(0, 500 - (Date.now() - tableSkeletonStartedAt.current));
+    const timer = window.setTimeout(() => setShowTableSkeleton(false), remaining);
+    return () => window.clearTimeout(timer);
+  }, [list.loading, status, debouncedKeyword, categoryId, page, pageSize, dateOrder]);
+
+  useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedKeyword(keyword.trim()), 350);
     return () => window.clearTimeout(timer);
   }, [keyword]);
@@ -66,7 +90,16 @@ export default function AdminApprove() {
     setSelectedIds([]);
   }, [tab, debouncedKeyword, categoryId, page, pageSize]);
 
+  useEffect(() => {
+    if (list.loading || stats.loading) return;
+    const remaining = Math.max(0, 700 - (Date.now() - skeletonStartedAt.current));
+    const timer = window.setTimeout(() => setShowLayoutSkeleton(false), remaining);
+    return () => window.clearTimeout(timer);
+  }, [list.loading, stats.loading]);
+
   const reload = () => {
+    skeletonStartedAt.current = Date.now();
+    setShowLayoutSkeleton(true);
     list.reload();
     stats.reload();
   };
@@ -93,6 +126,7 @@ export default function AdminApprove() {
     setBusy(false);
     setSelectedIds([]);
     setRejectingPosts(null);
+    if (succeeded > 0) notifyAdminPostStatsUpdated();
     toast(`${label}: thành công ${succeeded}, thất bại ${failed}.`, failed ? "error" : "ok");
     reload();
   };
@@ -122,7 +156,26 @@ export default function AdminApprove() {
   };
 
   const categoryOptions = flattenCategories(categories.data ?? []);
+  const rootCategories = categories.data ?? [];
+  const activeCategory = categoryOptions.find((category) => category.id === Number(categoryId));
+  const enterMenu = (timer: React.MutableRefObject<number | null>, open: () => void) => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+    open();
+  };
+  const leaveMenu = (timer: React.MutableRefObject<number | null>, close: () => void) => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(close, 280);
+  };
   const selectedPosts = (list.data?.items ?? []).filter((post) => selectedIds.includes(post.id));
+  const sortedPosts = [...(list.data?.items ?? [])].sort((a, b) => {
+    const difference = new Date(a.ngayDang).getTime() - new Date(b.ngayDang).getTime();
+    return dateOrder === "newest" ? -difference : difference;
+  });
+
+  if (showLayoutSkeleton || (list.loading && !list.data && stats.loading)) {
+    return <AdminSkeleton variant="posts" label="Đang tải trang quản lý bài đăng" />;
+  }
 
   return (
     <div className="space-y-space-2xl">
@@ -135,12 +188,12 @@ export default function AdminApprove() {
         </div>
         <button
           type="button"
-          className="inline-flex items-center gap-space-xs rounded-lg border border-outline-variant bg-surface-container-lowest px-space-lg py-space-sm font-button-text text-button-text text-on-surface hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn btn-sm admin-refresh-button"
           onClick={reload}
           disabled={list.loading || stats.loading}
         >
-          <MaterialIcon name="refresh" size={18} />
-          Làm mới dữ liệu
+          <span className={list.loading || stats.loading ? "admin-refresh-icon is-spinning" : "admin-refresh-icon"}><Icon name="refresh" size={15} /></span>
+          {list.loading || stats.loading ? "Đang tải…" : "Làm mới dữ liệu"}
         </button>
       </header>
 
@@ -150,9 +203,9 @@ export default function AdminApprove() {
 
       <AdminPostTabs value={tab} stats={stats.data} onChange={changeTab} />
 
-      <section className="flex flex-wrap items-end gap-space-lg rounded-xl border border-outline-variant bg-surface-container-lowest p-space-lg">
-        <label className="min-w-[220px] flex-1 space-y-space-xs text-caption-bold text-on-surface-variant" htmlFor="admin-post-search">
-          Tìm tin đăng
+      <section className="admin-post-filters flex flex-wrap items-end gap-space-lg rounded-xl border border-outline-variant bg-surface-container-lowest p-space-lg">
+        <label className="min-w-[220px] flex-1 text-caption-bold text-on-surface-variant" htmlFor="admin-post-search">
+          <span className="admin-post-filter-label">Tìm tin đăng</span>
           <span className="relative block">
             <MaterialIcon name="search" size={20} className="absolute left-space-sm top-1/2 -translate-y-1/2 text-outline" />
             <input
@@ -165,20 +218,38 @@ export default function AdminApprove() {
             />
           </span>
         </label>
-        <label className="min-w-[220px] space-y-space-xs text-caption-bold text-on-surface-variant" htmlFor="admin-post-category">
-          Danh mục
-          <select
-            id="admin-post-category"
-            value={categoryId}
-            onChange={(event) => { setCategoryId(event.target.value); setPage(1); }}
-            className="block w-full rounded-lg border border-outline-variant bg-surface px-space-md py-space-sm font-body-2 text-body-2 text-on-surface outline-none focus:border-primary"
-          >
-            <option value="">Tất cả danh mục</option>
-            {categoryOptions.map((category) => (
-              <option key={category.id} value={category.id}>{category.label}</option>
-            ))}
-          </select>
-        </label>
+        <div className="admin-category-tree-filter text-caption-bold text-on-surface-variant" onMouseLeave={() => leaveMenu(categoryMenuCloseTimer, () => { setCategoryMenuOpen(false); setHoveredCategoryId(null); })}>
+          <span className="admin-post-filter-label">Danh mục</span>
+          <div className="admin-category-tree-control" onMouseEnter={() => enterMenu(categoryMenuCloseTimer, () => setCategoryMenuOpen(true))}>
+            <button type="button" className="admin-category-tree-trigger" aria-expanded={categoryMenuOpen} onClick={() => setCategoryMenuOpen((open) => !open)}>
+              {activeCategory?.label.replace(/^—\s*/, "") ?? "Tất cả danh mục"}<MaterialIcon name="expand_more" size={18} />
+            </button>
+            {categoryMenuOpen && <div className={`admin-category-tree-menu${rootCategories.find((category) => category.id === hoveredCategoryId)?.danhMucCons?.length ? " is-expanded" : ""}`} onMouseEnter={() => enterMenu(categoryMenuCloseTimer, () => setCategoryMenuOpen(true))}>
+              <button type="button" className={`admin-category-tree-item${!categoryId ? " is-selected" : ""}`} onMouseEnter={() => setHoveredCategoryId(null)} onClick={() => { setCategoryId(""); setPage(1); setCategoryMenuOpen(false); }}>Tất cả danh mục</button>
+              <div className="admin-category-tree-columns">
+                <div className="admin-category-tree-roots">{rootCategories.map((category) => (
+                  <button key={category.id} type="button" className={`admin-category-tree-item${hoveredCategoryId === category.id ? " is-hovered" : ""}${Number(categoryId) === category.id ? " is-selected" : ""}`} onMouseEnter={() => setHoveredCategoryId(category.id)} onClick={() => { setCategoryId(String(category.id)); setPage(1); setCategoryMenuOpen(false); }}>
+                    {category.tenDanhMuc}{category.danhMucCons?.length ? <MaterialIcon name="chevron_right" size={16} /> : null}
+                  </button>
+                ))}</div>
+                {rootCategories.find((category) => category.id === hoveredCategoryId)?.danhMucCons?.length ? <div className="admin-category-tree-children">{rootCategories.find((category) => category.id === hoveredCategoryId)?.danhMucCons.map((child) => (
+                  <button key={child.id} type="button" className={`admin-category-tree-item${Number(categoryId) === child.id ? " is-selected" : ""}`} onClick={() => { setCategoryId(String(child.id)); setPage(1); setCategoryMenuOpen(false); }}>{child.tenDanhMuc}</button>
+                ))}</div> : null}
+              </div>
+            </div>}
+          </div>
+        </div>
+        <div className="admin-post-date-filter text-caption-bold text-on-surface-variant" onMouseLeave={() => leaveMenu(dateMenuCloseTimer, () => setDateMenuOpen(false))}>
+          <span className="admin-post-filter-label">Sắp xếp theo ngày đăng</span>
+          <div className="admin-category-tree-control" onMouseEnter={() => enterMenu(dateMenuCloseTimer, () => setDateMenuOpen(true))}>
+            <button type="button" className="admin-category-tree-trigger admin-date-order-trigger" aria-expanded={dateMenuOpen} onClick={() => setDateMenuOpen((open) => !open)}>
+              {dateOrder === "newest" ? "Mới nhất" : "Cũ nhất"}<MaterialIcon name="expand_more" size={18} />
+            </button>
+            {dateMenuOpen && <div className="admin-category-tree-menu admin-date-order-menu" onMouseEnter={() => enterMenu(dateMenuCloseTimer, () => setDateMenuOpen(true))}>
+              {([ ["newest", "Mới nhất"], ["oldest", "Cũ nhất"] ] as const).map(([value, label]) => <button key={value} type="button" className={`admin-category-tree-item${dateOrder === value ? " is-selected" : ""}`} onClick={() => { setDateOrder(value); setDateMenuOpen(false); }}>{label}</button>)}
+            </div>}
+          </div>
+        </div>
       </section>
 
       {selectedPosts.length > 0 && (
@@ -191,12 +262,12 @@ export default function AdminApprove() {
       )}
 
       <AdminPostTable
-        items={list.data?.items ?? []}
+        items={sortedPosts}
         totalCount={list.data?.totalCount ?? 0}
         page={page}
         pageSize={pageSize}
         totalPages={list.data?.totalPages ?? 0}
-        loading={list.loading}
+        loading={list.loading || showTableSkeleton}
         error={list.error}
         selectedIds={selectedIds}
         busy={busy}

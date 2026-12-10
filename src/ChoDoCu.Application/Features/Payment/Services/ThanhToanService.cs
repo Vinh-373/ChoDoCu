@@ -167,6 +167,42 @@ public class ThanhToanService : IThanhToanService
             thanhToan.NgayThanhToan);
     }
 
+    public async Task<AdminThanhToanPageResponse> DanhSachQuanTriAsync(
+        string? tuKhoa, string? trangThai, int? idPhuongThucTT,
+        DateTime? tuNgay, DateTime? denNgay, int page, int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+        var result = await _uow.ThanhToans.DanhSachQuanTriAsync(tuKhoa, trangThai, idPhuongThucTT,
+            tuNgay, denNgay, page, pageSize, cancellationToken);
+        return new AdminThanhToanPageResponse(
+            result.Items.Select(x => new AdminThanhToanItemResponse(x.Id, x.MaGiaoDich,
+                x.MaGiaoDichCongTT, x.TenDichVu, x.TenNguoiDung, x.SoDienThoai,
+                x.TongTien, x.TenPhuongThuc, x.TrangThai.ToString(), x.NgayTao, x.NgayThanhToan)).ToList(),
+            page, pageSize, result.TotalItems, (int)Math.Ceiling(result.TotalItems / (double)pageSize),
+            result.TotalItems, result.ChoXuLy, result.ThanhCong, result.ThatBai, result.DoanhThu);
+    }
+
+    public async Task<AdminThanhToanDetailResponse> ChiTietQuanTriAsync(
+        int idThanhToan, CancellationToken cancellationToken = default)
+    {
+        var detail = await _uow.ThanhToans.ChiTietQuanTriAsync(idThanhToan, cancellationToken)
+            ?? throw new NotFoundException(nameof(ThanhToan), idThanhToan);
+        return new AdminThanhToanDetailResponse(detail.Id, detail.MaGiaoDich, detail.MaGiaoDichCongTT,
+            detail.MaPhanHoiCongTT, detail.TenDichVu, detail.GiaDichVu, detail.ThoiGianDichVu,
+            detail.LuotDang, detail.LuotDay, detail.TenNguoiDung, detail.Email, detail.SoDienThoai,
+            detail.TenPhuongThuc, detail.TongTien, detail.TrangThai.ToString(), detail.NgayTao,
+            detail.NgayThanhToan, detail.NgayMua, detail.NgayHetHan);
+    }
+
+    public async Task<AdminThanhToanPageResponse> TongQuanQuanTriAsync(CancellationToken cancellationToken = default)
+    {
+        var summary = await _uow.ThanhToans.TongQuanQuanTriAsync(cancellationToken);
+        return new AdminThanhToanPageResponse(Array.Empty<AdminThanhToanItemResponse>(), 1, 0, 0, 0,
+            summary.TongThanhToan, summary.ChoXuLy, summary.ThanhCong, summary.ThatBai, summary.DoanhThu);
+    }
+
     public async Task XuLyCallbackAsync(
         string tenNhaCungCap,
         IReadOnlyDictionary<string, string> thamSo)

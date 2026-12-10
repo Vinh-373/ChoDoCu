@@ -1,8 +1,8 @@
 import axios from "axios";
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { baiDangApi } from "../../api/baiDang";
-import ReviewDecisionPanel, { type ReviewChoice } from "../../components/admin/ReviewDecisionPanel";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { baiDangApi, notifyAdminPostStatsUpdated } from "../../api/baiDang";
+import ReviewDecisionPanel from "../../components/admin/ReviewDecisionPanel";
 import ReviewSellerCard from "../../components/admin/ReviewSellerCard";
 import ReviewSpecs from "../../components/admin/ReviewSpecs";
 import MaterialIcon from "../../components/common/MaterialIcon";
@@ -11,7 +11,7 @@ import AdminSkeleton from "../../components/admin/AdminSkeleton";
 import PostGallery from "../../components/post/PostGallery";
 import { useToast } from "../../contexts/ToastContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
-import type { BaiDang } from "../../types";
+import type { BaiDang, TrangThaiBaiDang } from "../../types";
 import { getErrorMessage } from "../../utils/error";
 import { formatDateTime, formatPrice, TRANG_THAI_BAI_DANG, TRANG_THAI_BAI_DANG_BADGE } from "../../utils/format";
 
@@ -27,14 +27,13 @@ export default function AdminPostReview() {
   const { id } = useParams();
   const postId = Number(id);
   const location = useLocation();
-  const navigate = useNavigate();
   const toast = useToast();
   const returnPath = getReturnPath(location.state);
   const [post, setPost] = useState<BaiDang | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [choice, setChoice] = useState<ReviewChoice | null>(null);
-  const [reason, setReason] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState<TrangThaiBaiDang>("ChoDuyet");
+  const [rejectReason, setRejectReason] = useState("");
   const [busy, setBusy] = useState(false);
 
   useDocumentTitle(post ? `Kiểm duyệt ${post.maTin || `#${post.id}`}` : "Kiểm duyệt bài đăng");
@@ -50,7 +49,11 @@ export default function AdminPostReview() {
     setLoading(true);
     setError(null);
     baiDangApi.chiTiet(postId).then((result) => {
-      if (active) setPost(result);
+      if (active) {
+        setPost(result);
+        setSelectedStatus(result.trangThai === "ChoDuyet" ? "ChoDuyet" : result.trangThai === "DaAn" ? "DaAn" : "DaDuyet");
+        setRejectReason(result.lyDoTuChoi ?? "");
+      }
     }).catch((failure: unknown) => {
       if (!active) return;
       const status = axios.isAxiosError(failure) ? failure.response?.status : undefined;
@@ -68,18 +71,18 @@ export default function AdminPostReview() {
 
   const submitDecision = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!post || post.trangThai !== "ChoDuyet" || !choice || busy) return;
-    if (choice === "reject" && !reason.trim()) {
+    if (!post || post.trangThai === "BiTuChoi" || selectedStatus === post.trangThai || busy) return;
+    if (post.trangThai === "ChoDuyet" && selectedStatus === "BiTuChoi" && !rejectReason.trim()) {
       toast("Vui lòng nhập lý do từ chối.", "error");
       return;
     }
-
     setBusy(true);
     try {
-      if (choice === "approve") await baiDangApi.duyet(post.id);
-      else await baiDangApi.tuChoi(post.id, { lyDo: reason.trim() });
-      toast(choice === "approve" ? "Đã phê duyệt bài đăng." : "Đã từ chối bài đăng.", "ok");
-      navigate(returnPath, { replace: true });
+      await baiDangApi.capNhatTrangThaiQuanTri(post.id, selectedStatus, selectedStatus === "BiTuChoi" ? rejectReason.trim() : undefined);
+      setPost({ ...post, trangThai: selectedStatus, lyDoTuChoi: null });
+      setSelectedStatus(selectedStatus === "DaAn" ? "DaAn" : "DaDuyet");
+      notifyAdminPostStatsUpdated();
+      toast("Đã cập nhật trạng thái bài đăng.", "ok");
     } catch (failure) {
       toast(getErrorMessage(failure), "error");
     } finally {
@@ -115,14 +118,6 @@ export default function AdminPostReview() {
 
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-space-lg px-margin py-space-lg">
-      <nav aria-label="Điều hướng" className="flex flex-wrap items-center gap-space-xs text-caption text-on-surface-variant">
-        <Link to="/quan-tri" className="hover:text-primary">Quản trị</Link>
-        <span aria-hidden="true">/</span>
-        <Link to={returnPath} className="hover:text-primary">Quản lý bài đăng</Link>
-        <span aria-hidden="true">/</span>
-        <span className="font-caption-bold text-caption-bold text-on-surface">#{post.maTin || post.id}</span>
-      </nav>
-
       <header className="flex flex-wrap items-center justify-between gap-space-md">
         <div className="flex flex-wrap items-center gap-space-md">
           <span className={`inline-flex items-center gap-space-xs rounded-full px-space-sm py-space-xs font-caption-bold text-caption-bold ${badge.badge}`}>
@@ -162,11 +157,11 @@ export default function AdminPostReview() {
           <ReviewDecisionPanel
             status={post.trangThai}
             reason={post.lyDoTuChoi}
-            choice={choice}
-            rejectReason={reason}
+            selectedStatus={selectedStatus}
+            rejectReason={rejectReason}
             busy={busy}
-            onChoiceChange={setChoice}
-            onReasonChange={setReason}
+            onStatusChange={setSelectedStatus}
+            onReasonChange={setRejectReason}
             onSubmit={submitDecision}
           />
         </aside>

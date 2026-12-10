@@ -15,13 +15,17 @@ const INITIAL_FORM: DichVuQuanTriRequest = {
   luotDay: 30,
   luotDang: 100,
 };
-const DURATIONS = [7, 14, 30, 60, 90, 180];
+const DURATIONS = [7, 30, 90, 365];
+const durationLabel = (days: number) => days === 365 ? "1 năm" : `${days} ngày`;
 
 export default function AdminServiceCreate() {
   useDocumentTitle("Thêm gói dịch vụ");
   const navigate = useNavigate();
   const toast = useToast();
   const [form, setForm] = useState<DichVuQuanTriRequest>(INITIAL_FORM);
+  const [priceInput, setPriceInput] = useState(String(INITIAL_FORM.gia));
+  const [postQuotaInput, setPostQuotaInput] = useState(String(INITIAL_FORM.luotDang));
+  const [bumpQuotaInput, setBumpQuotaInput] = useState(String(INITIAL_FORM.luotDay));
   const [saving, setSaving] = useState(false);
 
   // Tất cả input gửi lên đều thuộc TaoDichVuRequest; phần xem trước chỉ phản ánh các giá trị đang nhập.
@@ -36,9 +40,18 @@ export default function AdminServiceCreate() {
       toast("Vui lòng nhập tên gói dịch vụ.", "error");
       return;
     }
+    if (!priceInput.trim() || !Number.isFinite(Number(priceInput)) || Number(priceInput) < 0) {
+      toast("Vui lòng nhập giá gói dịch vụ hợp lệ.", "error");
+      return;
+    }
+    if (!postQuotaInput.trim() || !Number.isInteger(Number(postQuotaInput)) || Number(postQuotaInput) < 0
+      || !bumpQuotaInput.trim() || !Number.isInteger(Number(bumpQuotaInput)) || Number(bumpQuotaInput) < 0) {
+      toast("Vui lòng nhập lượt đăng và lượt đẩy là số nguyên không âm.", "error");
+      return;
+    }
     setSaving(true);
     try {
-      await dichVuApi.taoQuanTri({ ...form, tenDichVu: form.tenDichVu.trim() });
+      await dichVuApi.taoQuanTri({ ...form, gia: Number(priceInput), luotDang: Number(postQuotaInput), luotDay: Number(bumpQuotaInput), tenDichVu: form.tenDichVu.trim() });
       toast("Đã tạo gói dịch vụ mới.", "ok");
       navigate("/quan-tri/dich-vu");
     } catch (error) {
@@ -69,8 +82,8 @@ export default function AdminServiceCreate() {
           <section className="admin-service-create-section">
             <div className="admin-service-create-section-title"><span className="step-number step-green">2</span><div><h2>Quyền lợi & giới hạn sử dụng</h2><p>Cấu hình số lượt đăng tin và đẩy tin kèm theo gói.</p></div><span className="admin-service-create-active-tag"><i /> Gói có quyền lợi</span></div>
             <div className="admin-service-create-quota-grid">
-              <label className="field admin-service-create-field"><span><Icon name="image" size={15} /> Lượt đăng tin</span><div className="admin-service-number-input"><input type="number" min="0" step="1" required value={form.luotDang} onWheel={(event) => event.currentTarget.blur()} onChange={(event) => update("luotDang", Number(event.target.value))} placeholder="Ví dụ: 100" /><small>lượt</small></div><small>Nhập số lượt đăng, ví dụ: 100.</small></label>
-              <label className="field admin-service-create-field"><span><Icon name="check" size={15} /> Lượt đẩy tin</span><div className="admin-service-number-input"><input type="number" min="0" step="1" required value={form.luotDay} onWheel={(event) => event.currentTarget.blur()} onChange={(event) => update("luotDay", Number(event.target.value))} placeholder="Ví dụ: 30" /><small>lượt</small></div><small>Nhập số lượt đẩy, ví dụ: 30.</small></label>
+              <label className="field admin-service-create-field"><span><Icon name="image" size={15} /> Lượt đăng tin</span><div className="admin-service-number-input"><input type="number" min="0" step="1" required value={postQuotaInput} onWheel={(event) => event.currentTarget.blur()} onChange={(event) => { setPostQuotaInput(event.target.value); update("luotDang", event.target.value === "" ? 0 : Number(event.target.value)); }} placeholder="Ví dụ: 100" /><small>lượt</small></div><small>Nhập số lượt đăng, ví dụ: 100.</small></label>
+              <label className="field admin-service-create-field"><span><Icon name="check" size={15} /> Lượt đẩy tin</span><div className="admin-service-number-input"><input type="number" min="0" step="1" required value={bumpQuotaInput} onWheel={(event) => event.currentTarget.blur()} onChange={(event) => { setBumpQuotaInput(event.target.value); update("luotDay", event.target.value === "" ? 0 : Number(event.target.value)); }} placeholder="Ví dụ: 30" /><small>lượt</small></div><small>Nhập số lượt đẩy, ví dụ: 30.</small></label>
             </div>
           </section>
 
@@ -78,12 +91,11 @@ export default function AdminServiceCreate() {
             <div className="admin-service-create-section-title"><span className="step-number step-yellow">3</span><div><h2>Thiết lập thời hạn & giá bán</h2><p>Giá và thời hạn được lưu trực tiếp vào dữ liệu gói dịch vụ.</p></div></div>
             <div className="admin-service-create-field">
               <span className="admin-service-create-label">Thời hạn gói</span>
-              <div className="admin-service-duration-options">{DURATIONS.map((days) => <button type="button" key={days} className={form.thoiGianDichVu === days ? "is-selected" : ""} aria-pressed={form.thoiGianDichVu === days} onClick={() => update("thoiGianDichVu", days)}>{days} ngày</button>)}</div>
-              <label className="admin-service-custom-duration">Hoặc nhập số ngày <input aria-label="Thời hạn tùy chỉnh (ngày)" type="number" min="1" step="1" required value={form.thoiGianDichVu} onChange={(event) => update("thoiGianDichVu", Number(event.target.value))} /></label>
+              <div className="admin-service-duration-options">{DURATIONS.map((days) => <button type="button" key={days} className={form.thoiGianDichVu === days ? "is-selected" : ""} aria-pressed={form.thoiGianDichVu === days} onClick={() => update("thoiGianDichVu", days)}>{durationLabel(days)}</button>)}</div>
             </div>
             <div className="admin-service-create-price-grid">
-              <label className="field admin-service-create-field"><span>Giá bán (VNĐ)</span><div className="admin-service-number-input"><input type="number" min="0" step="1000" required value={form.gia} onWheel={(event) => event.currentTarget.blur()} onChange={(event) => update("gia", Number(event.target.value))} placeholder="Ví dụ: 100000" /><small>₫</small></div><small>Nhập giá bằng số, ví dụ: 100000.</small></label>
-              <div className="admin-service-create-price-hint"><Icon name="shield" size={16} /><span><b>Giá hiển thị cho khách</b><small>{formatPrice(form.gia)} / {form.thoiGianDichVu} ngày</small></span></div>
+              <label className="field admin-service-create-field"><span>Giá bán (VNĐ)</span><div className="admin-service-number-input"><input type="number" min="0" step="1000" required value={priceInput} onWheel={(event) => event.currentTarget.blur()} onChange={(event) => { setPriceInput(event.target.value); update("gia", event.target.value === "" ? 0 : Number(event.target.value)); }} placeholder="Ví dụ: 100000" /><small>₫</small></div><small>Nhập giá bằng số, ví dụ: 100000.</small></label>
+              <div className="admin-service-create-price-hint"><Icon name="shield" size={16} /><span><b>Giá hiển thị cho khách</b><small>{formatPrice(form.gia)} / {durationLabel(form.thoiGianDichVu)}</small></span></div>
             </div>
           </section>
 
@@ -103,7 +115,7 @@ export default function AdminServiceCreate() {
               <span className="admin-service-preview-icon"><Icon name="tag" size={20} /></span>
               <small>GÓI DỊCH VỤ NGƯỜI BÁN</small>
               <h3>{form.tenDichVu.trim() || "Tên gói dịch vụ"}</h3>
-              <strong>{formatPrice(form.gia)}<small> / {form.thoiGianDichVu} ngày</small></strong>
+              <strong>{formatPrice(form.gia)}<small> / {durationLabel(form.thoiGianDichVu)}</small></strong>
               <ul><li><Icon name="check" size={14} /> {form.luotDang} lượt đăng tin</li><li><Icon name="check" size={14} /> {form.luotDay} lượt đẩy tin</li></ul>
               <button type="button" disabled>Mua gói dịch vụ</button>
               <small className="admin-service-preview-note">Bản xem trước được dựng từ các trường sẽ gửi đến backend.</small>

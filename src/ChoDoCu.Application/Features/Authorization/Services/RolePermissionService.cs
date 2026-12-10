@@ -56,6 +56,10 @@ public class RolePermissionService : IRolePermissionService
         if (role == null)
             return false;
 
+        if (string.Equals(role.Name, AppRoles.Admin, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(role.Name, AppRoles.User, StringComparison.OrdinalIgnoreCase))
+            throw new DomainException("Không thể chỉnh sửa quyền của vai trò hệ thống Admin hoặc User.");
+
         permissionCodes ??= new List<string>();
 
         // Chi chap nhan cac quyen da khai bao trong AppPermissions.All.

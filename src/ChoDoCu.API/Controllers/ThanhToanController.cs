@@ -1,5 +1,3 @@
-using ChoDoCu.Domain.Constants;
-using ChoDoCu.API.Authorization;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -10,6 +8,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using ChoDoCu.Infrastructure.Services.Payments;
+using ChoDoCu.Domain.Constants;
+using ChoDoCu.API.Authorization;
 
 namespace ChoDoCu.API.Controllers;
 
@@ -48,6 +48,33 @@ public class ThanhToanController : ControllerBase
     [HttpGet("lich-su-mua-dich-vu")]
     public async Task<IActionResult> LichSuMuaDichVu()
         => Ok(await _service.LichSuMuaDichVuAsync(GetUserId()));
+
+    [HasPermission(AppPermissions.DashboardXem)]
+    [HttpGet("quan-tri/tong-quan")]
+    public async Task<IActionResult> TongQuanQuanTri(CancellationToken cancellationToken)
+        => Ok(await _service.TongQuanQuanTriAsync(cancellationToken));
+
+    [HasPermission(AppPermissions.DashboardXem)]
+    [HttpGet("quan-tri")]
+    public async Task<IActionResult> DanhSachQuanTri(
+        [FromQuery] string? tuKhoa, [FromQuery] string? trangThai,
+        [FromQuery] int? idPhuongThucTT, [FromQuery] DateTime? tuNgay,
+        [FromQuery] DateTime? denNgay, [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default)
+    {
+        if (!string.IsNullOrWhiteSpace(trangThai)
+            && !Enum.TryParse<ChoDoCu.Domain.Enums.TrangThaiThanhToan>(trangThai, true, out _))
+            return BadRequest(new { message = "Trạng thái giao dịch không hợp lệ." });
+        if (idPhuongThucTT is <= 0 || (tuNgay.HasValue && denNgay.HasValue && tuNgay > denNgay))
+            return BadRequest(new { message = "Bộ lọc giao dịch không hợp lệ." });
+        return Ok(await _service.DanhSachQuanTriAsync(tuKhoa, trangThai, idPhuongThucTT,
+            tuNgay, denNgay, page, pageSize, cancellationToken));
+    }
+
+    [HasPermission(AppPermissions.DashboardXem)]
+    [HttpGet("quan-tri/{idThanhToan:int}")]
+    public async Task<IActionResult> ChiTietQuanTri(int idThanhToan, CancellationToken cancellationToken)
+        => Ok(await _service.ChiTietQuanTriAsync(idThanhToan, cancellationToken));
 
     // Lấy trạng thái thanh toán của một giao dịch đã tạo
     [Authorize]

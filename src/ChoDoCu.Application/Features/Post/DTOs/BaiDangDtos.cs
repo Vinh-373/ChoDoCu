@@ -1,3 +1,5 @@
+using ChoDoCu.Domain.Enums;
+using System.Text.Json.Serialization;
 
 namespace ChoDoCu.Application.Features.Post.DTOs;
 
@@ -20,6 +22,10 @@ public record TaoBaiDangRequest(
 public record TaoBaiDangThuocTinhRequest(int IdThuocTinh, string GiaTri);
 
 public record TaoBaiDangHinhAnhRequest(string DuongDan, bool LaVideo, bool LaAnhBia);
+
+public record CapNhatTrangThaiQuanTriRequest(
+    [property: JsonConverter(typeof(JsonStringEnumConverter))] TrangThaiBaiDang TrangThai,
+    string? LyDo);
 
 public record BaiDangResponse(
     int Id,
