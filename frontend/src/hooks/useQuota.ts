@@ -6,6 +6,7 @@ export default function useQuota() {
   return {
     luotDang: data?.luotDang ?? 0,
     luotDay: data?.luotDay ?? 0,
+    thongTinLuot: data?.thongTinLuot,
     loading,
     error,
     reload,

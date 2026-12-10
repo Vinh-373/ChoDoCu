@@ -29,6 +29,8 @@ class SmokeFailure extends Error {
   }
 }
 
+class SmokeSkip extends Error {}
+
 function oneLine(value) {
   return String(value ?? "")
     .replace(/\s+/g, " ")
@@ -104,6 +106,12 @@ async function check(code, description, action) {
     results.push({ code, passed: true });
     console.log(`[PASS] ${code} - ${description}${detail ? ` - ${oneLine(detail)}` : ""}`);
   } catch (error) {
+    if (error instanceof SmokeSkip) {
+      results.push({ skipped: true });
+      console.log(`[SKIP] ${code} - ${description} - lý do: ${oneLine(error.message)}`);
+      return;
+    }
+
     const requestInfo = error instanceof SmokeFailure ? error.request : "không xác định";
     const status = error instanceof SmokeFailure ? error.status : "N/A";
     const message = error?.message ?? String(error);
@@ -159,46 +167,28 @@ function findCategory(categories, name) {
   return null;
 }
 
-async function taoTin(token, idDanhMuc, tieuDe) {
+async function getThuocTinhs(idDanhMuc) {
   const attrsResponse = await request(`/danh-muc/${idDanhMuc}/thuoc-tinh`);
   expectStatus(attrsResponse, 200);
   const attributes = [...(attrsResponse.body ?? [])].sort(
     (a, b) => a.thuTu - b.thuTu || a.id - b.id,
   );
-  const values = new Map();
   const thuocTinhs = [];
 
   for (const attribute of attributes) {
     if (attribute.kieuDuLieu === "So") {
       const giaTri = attribute.tenThuocTinh?.includes("Năm") ? "2020" : "1000";
-      values.set(attribute.id, giaTri);
       thuocTinhs.push({ idThuocTinh: attribute.id, giaTri });
       continue;
     }
 
-    if (attribute.kieuDuLieu !== "LuaChon") continue;
-    let options = attribute.danhSachLuaChon ?? [];
-    if (attribute.idThuocTinhCha != null) {
-      const parentValue = values.get(attribute.idThuocTinhCha);
-      options = options.filter(
-        (option) => String(option.idGiaTriCha) === String(parentValue),
-      );
-
-      if (options.length === 0 && parentValue != null) {
-        const dependentResponse = await request(
-          `/danh-muc/${idDanhMuc}/thuoc-tinh?idHang=${encodeURIComponent(parentValue)}`,
-        );
-        expectStatus(dependentResponse, 200);
-        const dependentAttribute = (dependentResponse.body ?? []).find(
-          (item) => item.id === attribute.id,
-        );
-        options = (dependentAttribute?.danhSachLuaChon ?? []).filter(
-          (option) => String(option.idGiaTriCha) === String(parentValue),
-        );
-      }
+    if (attribute.kieuDuLieu === "Text") {
+      thuocTinhs.push({ idThuocTinh: attribute.id, giaTri: "Test" });
+      continue;
     }
 
-    const selected = options[0];
+    if (attribute.kieuDuLieu !== "LuaChon") continue;
+    const selected = attribute.danhSachLuaChon?.[0];
     if (!selected) {
       if (attribute.batBuoc) {
         throw new SmokeFailure(
@@ -210,10 +200,14 @@ async function taoTin(token, idDanhMuc, tieuDe) {
       continue;
     }
 
-    values.set(attribute.id, selected.giaTri);
     thuocTinhs.push({ idThuocTinh: attribute.id, giaTri: selected.giaTri });
   }
 
+  return thuocTinhs;
+}
+
+async function taoTin(token, idDanhMuc, tieuDe) {
+  const thuocTinhs = await getThuocTinhs(idDanhMuc);
   const categoriesResponse = await request("/danh-muc");
   expectStatus(categoriesResponse, 200);
   const laptop = findCategory(categoriesResponse.body, "Laptop");
@@ -257,7 +251,7 @@ async function taoTin(token, idDanhMuc, tieuDe) {
     },
   });
   if (createResponse.status === 201 && createResponse.body?.id) {
-    createdPosts.push({ id: createResponse.body.id, tieuDe });
+    createdPosts.push({ id: createResponse.body.id, tieuDe, thuocTinhs });
   }
   return createResponse;
 }
@@ -320,7 +314,10 @@ async function getSellerContext() {
           soDienThoaiLienHe: item.soDienThoaiLienHe ?? "",
           choPhepChat: item.choPhepChat ?? true,
           danhSachHinhAnh: media,
-          thuocTinhs: item.thuocTinhsDeSua ?? [],
+          thuocTinhs: (item.thuocTinhs ?? []).map(({ idThuocTinh, giaTri }) => ({
+            idThuocTinh,
+            giaTri,
+          })),
         },
       };
     })();
@@ -365,6 +362,26 @@ await check("6.2", "Hồ sơ mới có luotDang=3 và luotDay=0", async () => {
   );
 });
 
+await check("6.2b", "Hồ sơ mới có lượt miễn phí và chu kỳ làm mới 30 ngày", async () => {
+  const token = await getTestToken();
+  const response = await request("/nguoi-dung/me", { token });
+  expectStatus(response, 200);
+  const thongTinLuot = response.body?.thongTinLuot;
+  const ngayTao = Date.parse(response.body?.ngayTao);
+  const ngayLamMoiMienPhi = Date.parse(thongTinLuot?.ngayLamMoiMienPhi);
+  const expectedNgayLamMoi = ngayTao + 30 * 24 * 60 * 60 * 1000;
+  expectCondition(
+    thongTinLuot?.luotDangMienPhi === 3 &&
+      Array.isArray(thongTinLuot?.goi) &&
+      thongTinLuot.goi.length === 0 &&
+      Number.isFinite(ngayTao) &&
+      Number.isFinite(ngayLamMoiMienPhi) &&
+      Math.abs(ngayLamMoiMienPhi - expectedNgayLamMoi) <= 60 * 1000,
+    response,
+    `mong đợi luotDangMienPhi=3, goi rỗng và ngayLamMoiMienPhi cách ngayTao 30 ngày ±1 phút; nhận luotDangMienPhi=${thongTinLuot?.luotDangMienPhi}, goi=${JSON.stringify(thongTinLuot?.goi)}, ngayTao=${response.body?.ngayTao}, ngayLamMoiMienPhi=${thongTinLuot?.ngayLamMoiMienPhi}`,
+  );
+});
+
 let laptopCategoryId;
 for (let index = 1; index <= 3; index += 1) {
   await check(`6.3.${index}`, `Tạo tin thứ ${index} trả 201 và trừ đúng một lượt`, async () => {
@@ -391,6 +408,31 @@ for (let index = 1; index <= 3; index += 1) {
     );
     return `luotDang ${before.body.luotDang} -> ${after.body.luotDang}`;
   });
+  if (index === 1) {
+    await check("6.6", "Chi tiết tin đầu tiên lưu đủ thuộc tính đã gửi", async () => {
+      const token = await getTestToken();
+      const post = createdPosts[0];
+      if (!post) {
+        throw new SmokeFailure("GET /bai-dang/{id}", "N/A", "tin đầu tiên chưa được tạo");
+      }
+      const response = await request(`/bai-dang/${post.id}`, { token });
+      expectStatus(response, 200);
+      const actual = response.body?.thuocTinhs;
+      expectCondition(
+        Array.isArray(actual) &&
+          post.thuocTinhs.every((expected) =>
+            actual.some(
+              (attribute) =>
+                attribute.idThuocTinh === expected.idThuocTinh &&
+                attribute.giaTri === expected.giaTri,
+            ),
+          ),
+        response,
+        `thuocTinhs phải chứa đủ ${post.thuocTinhs.length} thuộc tính đã gửi với đúng idThuocTinh/giaTri`,
+      );
+      return `${post.thuocTinhs.length} thuộc tính khớp`;
+    });
+  }
 }
 
 await check("6.4", "Tin thứ tư trả 400 báo hết lượt và luotDang vẫn bằng 0", async () => {
@@ -692,5 +734,6 @@ await check("CLEANUP", "Xóa các tin đã tạo trong mục 6", async () => {
 });
 
 const passed = results.filter((result) => result.passed).length;
-const failed = results.length - passed;
-console.log(`Tổng kết: PASS=${passed} FAIL=${failed}`);
+const skipped = results.filter((result) => result.skipped).length;
+const failed = results.length - passed - skipped;
+console.log(`Tổng kết: PASS=${passed} FAIL=${failed} SKIP=${skipped}`);

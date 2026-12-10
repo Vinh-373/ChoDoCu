@@ -9,7 +9,6 @@ import { useToast } from "../../contexts/ToastContext";
 import { useFetch } from "../../hooks/useFetch";
 import type { BaiDang, DanhMuc, DanhMucThuocTinh, SuaBaiDangRequest } from "../../types";
 import { getErrorMessage } from "../../utils/error";
-import { getAutoTitleAttributes } from "../../utils/postTitle";
 import type { PostDetailsValues, PostMediaItem } from "./usePostForm";
 
 type EditStep = "category" | "media" | "details";
@@ -173,7 +172,7 @@ export default function usePostEditForm(id: number) {
         diaChiChiTiet: result.diaChiChiTiet ?? "",
         soDienThoaiLienHe: result.soDienThoaiLienHe ?? "",
         choPhepChat: result.choPhepChat ?? false,
-        thuocTinhs: Object.fromEntries((result.thuocTinhsDeSua ?? []).map((item) => [item.idThuocTinh, item.giaTri])),
+        thuocTinhs: Object.fromEntries((result.thuocTinhs ?? []).map((item) => [item.idThuocTinh, item.giaTri])),
       });
       setLoading(false);
     }).catch((error: unknown) => {
@@ -364,12 +363,12 @@ export default function usePostEditForm(id: number) {
   const submit = useCallback(async () => {
     setFormError("");
     setFieldErrors({});
-    if (!categoryId) return setFormError("Hãy chọn danh mục đăng tin.");
-    if (!getAutoTitleAttributes(attributeList) && !details.tieuDe.trim()) {
+    if (!details.tieuDe.trim()) {
       setFieldErrors({ tieuDe: "Vui lòng nhập tiêu đề tin đăng." });
       document.getElementById("post-title")?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
+    if (!categoryId) return setFormError("Hãy chọn danh mục đăng tin.");
     if (details.tieuDe.length > MAX_TIEU_DE) return setFieldErrors({ tieuDe: `Tiêu đề không được vượt quá ${MAX_TIEU_DE} ký tự.` });
     const missingAttributes = attributeList
       .filter((item) => item.batBuoc && !details.thuocTinhs[item.id]?.trim());

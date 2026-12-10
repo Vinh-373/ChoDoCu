@@ -127,25 +127,40 @@ public class ThanhToanService : IThanhToanService
             await _uow.MuaDichVus.LichSuTheoNguoiDungAsync(idNguoiDung);
 
         return purchases
-            .Select(x => new LichSuMuaDichVuResponse(
-                x.Id,
-                x.IdDichVu,
-                x.DichVu.TenDichVu,
-                x.DichVu.Gia,
-                x.DichVu.ThoiGianDichVu,
-                x.NgayMua,
-                x.NgayHetHan,
-                x.TrangThai.ToString(),
-                x.ThanhToans
-                    .OrderByDescending(t => t.NgayTao)
-                    .Select(t => new ThanhToanLichSuResponse(
-                        t.Id,
-                        t.TongTien,
-                        t.TrangThai.ToString(),
-                        t.MaGiaoDichCongTT,
-                        t.NgayTao,
-                        t.NgayThanhToan))
-                    .ToList()))
+            .Select(x =>
+            {
+                var now = DateTime.Now;
+                var daHetHan = x.NgayHetHan.HasValue && x.NgayHetHan.Value <= now;
+                var giaThanhToan = x.ThanhToans
+                    .Where(t => t.TrangThai == TrangThaiThanhToan.ThanhCong)
+                    .OrderByDescending(t => t.NgayThanhToan ?? t.NgayTao)
+                    .Select(t => (decimal?)t.TongTien)
+                    .FirstOrDefault();
+
+                return new LichSuMuaDichVuResponse(
+                    x.Id,
+                    x.IdDichVu,
+                    x.DichVu.TenDichVu,
+                    giaThanhToan ?? x.DichVu.Gia,
+                    x.DichVu.ThoiGianDichVu,
+                    x.NgayMua,
+                    x.NgayHetHan,
+                    x.TrangThai.ToString(),
+                    x.ThanhToans
+                        .OrderByDescending(t => t.NgayTao)
+                        .Select(t => new ThanhToanLichSuResponse(
+                            t.Id,
+                            t.TongTien,
+                            t.TrangThai.ToString(),
+                            t.MaGiaoDichCongTT,
+                            t.NgayTao,
+                            t.NgayThanhToan))
+                        .ToList(),
+                    x.LuotDang,
+                    x.LuotDay,
+                    daHetHan ? 0 : x.LuotDangConLai,
+                    daHetHan ? 0 : x.LuotDayConLai);
+            })
             .ToList();
     }
 
@@ -262,22 +277,18 @@ public class ThanhToanService : IThanhToanService
             thanhToan.MaPhanHoiCongTT = ketQua.MaPhanHoiCongTT;
             thanhToan.TrangThai = TrangThaiThanhToan.ThanhCong;
             thanhToan.NgayThanhToan = ketQua.NgayThanhToan ?? DateTime.Now;
-            thanhToan.MuaDichVu.KichHoat();
+            thanhToan.MuaDichVu.KichHoat(thanhToan.NgayThanhToan!.Value);
 
             await _uow.SaveChangesAsync();
-            await _uow.NguoiDungs.CongLuotAsync(
-                thanhToan.MuaDichVu.IdNguoiDung,
-                luotDang,
-                luotDay);
             return true;
         });
 
         await _thongBaoService.TaoAsync(
             thanhToan.MuaDichVu.IdNguoiDung,
             "Thanh toán thành công",
-            $"Bạn đã thanh toán thành công dịch vụ " +
-            $"{thanhToan.MuaDichVu.DichVu.TenDichVu} " +
-            $"với số tiền {thanhToan.TongTien:N0} VNĐ. " +
-            $"Tài khoản được cộng {luotDang} lượt đăng và {luotDay} lượt đẩy.");
+            $"Bạn đã thanh toán thành công gói {thanhToan.MuaDichVu.DichVu.TenDichVu} " +
+            $"({thanhToan.TongTien:N0} VNĐ). Tài khoản được cộng {luotDang} lượt đăng và " +
+            $"{luotDay} lượt đẩy, hạn dùng đến {thanhToan.MuaDichVu.NgayHetHan:dd/MM/yyyy HH:mm}. " +
+            "Lượt chưa dùng sẽ hết hạn sau thời điểm này.");
     }
 }

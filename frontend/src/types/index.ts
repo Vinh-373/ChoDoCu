@@ -29,6 +29,23 @@ export interface DoiMatKhauRequest {
   xacNhanMatKhau: string;
 }
 
+export interface GoiLuot {
+  idMuaDichVu: number;
+  tenDichVu: string;
+  luotDangConLai: number;
+  luotDayConLai: number;
+  ngayHetHan: string | null;
+}
+
+export interface ThongTinLuot {
+  tongLuotDang: number;
+  tongLuotDay: number;
+  luotDangMienPhi: number;
+  luotDayMienPhi: number;
+  ngayLamMoiMienPhi: string | null;
+  goi: GoiLuot[];
+}
+
 export interface HoSoNguoiDung {
   id: number;
   hoTen: string;
@@ -45,6 +62,20 @@ export interface HoSoNguoiDung {
   cccdDaMa?: string | null; // đã che bớt, ví dụ 079095******
   luotDang: number;
   luotDay: number;
+  thongTinLuot?: ThongTinLuot;
+}
+export interface NguoiDungQuanTri {
+  id: number;
+  hoTen: string;
+  email: string;
+  soDienThoai: string;
+  gioiTinh: string;
+  anhNguoiDung: string | null;
+  trangThai: "HoatDong" | "Khoa";
+  ngayTao: string;
+  luotDang: number;
+  khoaTamDen: string | null;
+  roles: string[];
 }
 export type CapNhatHoSoRequest = Pick<HoSoNguoiDung, "hoTen" | "soDienThoai" | "ngaySinh"> &
   Partial<Pick<HoSoNguoiDung, "gioiTinh" | "tenGianHang" | "idThanhPho" | "idPhuongXa" | "diaChiChiTiet" | "gioiThieu">>;
@@ -58,6 +89,12 @@ export interface PagedResult<T> {
 
 // ---- Bài đăng ----
 export type TrangThaiBaiDang = "ChoDuyet" | "DaDuyet" | "BiTuChoi" | "DaAn" | "DaBan";
+
+export interface BaiDangThuocTinh {
+  idThuocTinh: number;
+  tenThuocTinh: string;
+  giaTri: string;
+}
 
 export interface BaiDang {
   id: number;
@@ -94,9 +131,8 @@ export interface BaiDang {
   luotLuu?: number;
   soCuocChat?: number;
   nguoiBan?: NguoiBanResponse | null;
-  thuocTinhs?: BaiDangThuocTinhResponse[] | null;
-  thuocTinhsDeSua?: BaiDangThuocTinhSuaResponse[] | null;
   danhSachMedia?: BaiDangMediaResponse[] | null;
+  thuocTinhs?: BaiDangThuocTinh[] | null;
 }
 
 export interface BaiDangMediaResponse {
@@ -108,16 +144,6 @@ export interface NguoiBanResponse {
   id: number;
   hoTen: string;
   anhNguoiDung: string | null;
-}
-
-export interface BaiDangThuocTinhResponse {
-  tenThuocTinh: string;
-  tenGiaTri: string;
-}
-
-export interface BaiDangThuocTinhSuaResponse {
-  idThuocTinh: number;
-  giaTri: string;
 }
 
 export interface BaiDangChiTietProjection {
@@ -301,16 +327,14 @@ export interface DanhMuc {
 export interface DanhMucGiaTriLuaChon {
   giaTri: string;
   ten: string;
-  idGiaTriCha: string | number | null;
 }
 export interface DanhMucThuocTinh {
   id: number;
   tenThuocTinh: string;
-  kieuDuLieu: "Text" | "LuaChon" | "So";
+  kieuDuLieu: "Text" | "LuaChon" | "So"; // trước merger :   kieuDuLieu: "Text" | "So" | "LuaChon";
   batBuoc: boolean;
   danhSachLuaChon: DanhMucGiaTriLuaChon[];
   thuTu: number;
-  idThuocTinhCha: number | null;
 }
 export interface ThanhPho {
   id: number;
@@ -435,6 +459,10 @@ export interface LichSuMuaDichVu {
   tenDichVu: string;
   gia: number;
   thoiGianDichVu: number;
+  luotDang: number;
+  luotDay: number;
+  luotDangConLai: number;
+  luotDayConLai: number;
   ngayMua: string;
   ngayHetHan: string | null;
   trangThai: string;

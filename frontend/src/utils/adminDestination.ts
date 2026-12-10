@@ -6,6 +6,7 @@ const destinations: Array<[string, string]> = [
   ["DanhMuc.QuanLy", "/quan-tri/danh-muc"],
   ["DichVu.Xem", "/quan-tri/dich-vu"],
   ["ThanhToan.Xem", "/quan-tri/thanh-toan"],
+  ["NguoiDung.Xem", "/quan-tri/nguoi-dung"],
   ["BaoCao.XuLy", "/quan-tri/bao-cao"],
   ["Banner.QuanLy", "/quan-tri/banner"],
   ["PhanQuyen.QuanLy", "/quan-tri/phan-quyen"],

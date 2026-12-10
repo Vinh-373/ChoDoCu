@@ -26,12 +26,22 @@ public class BaiDangRepository : Repository<BaiDang>, IBaiDangRepository
     public Task<BaiDang?> GetChiTietAsync(int id) =>
         _dbSet
             .Include(b => b.SanPham)
+                .ThenInclude(s => s.SanPhamThuocTinhs)
             .Include(b => b.NguoiDung)
             .Include(b => b.DanhMuc)
             .Include(b => b.ThanhPho)
             .Include(b => b.HinhAnhBaiDangs)
             .Include(b => b.AnhSanPhams)
             .FirstOrDefaultAsync(b => b.Id == id);
+
+    public async Task<IReadOnlyList<SanPhamThuocTinh>> GetThuocTinhSanPhamAsync(int idBaiDang) =>
+        await _context.SanPhamThuocTinhs
+            .AsNoTracking()
+            .Include(x => x.ThuocTinh)
+            .Where(x => x.SanPham.BaiDang != null && x.SanPham.BaiDang.Id == idBaiDang)
+            .OrderBy(x => x.ThuocTinh.ThuTu)
+            .ThenBy(x => x.ThuocTinh.Id)
+            .ToListAsync();
 
     public async Task<(IReadOnlyList<(BaiDang BaiDang, bool LaTinUuTien)> Items, int TotalCount)> TimKiemAsync(
         int? idDanhMuc,

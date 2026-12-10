@@ -14,6 +14,7 @@ import AdminServices from "./pages/admin/AdminServices";
 import AdminServiceCreate from "./pages/admin/AdminServiceCreate";
 import AdminPayments from "./pages/admin/AdminPayments";
 import AdminPaymentDetail from "./pages/admin/AdminPaymentDetail";
+import AdminUsers from "./pages/admin/AdminUsers";
 import Favorites from "./pages/account/Favorites";
 import Notifications from "./pages/account/Notifications";
 import LoginPage from "./pages/auth/LoginPage";
@@ -88,6 +89,7 @@ export default function App() {
             <Route element={<ProtectedRoute permission="Dashboard.Xem" />}><Route index element={<AdminHome />} /></Route>
             <Route element={<ProtectedRoute permission="BaiDang.Duyet" />}><Route path="duyet-bai" element={<AdminApprove />} /><Route path="bai-dang/:id" element={<AdminPostReview />} /></Route>
             <Route element={<ProtectedRoute permission="ThanhToan.Xem" />}><Route path="thanh-toan" element={<AdminPayments />} /><Route path="thanh-toan/:id" element={<AdminPaymentDetail />} /></Route>
+            <Route element={<ProtectedRoute permission="NguoiDung.Xem" />}><Route path="nguoi-dung" element={<AdminUsers />} /></Route>
             <Route element={<ProtectedRoute permission="BaoCao.XuLy" />}><Route path="bao-cao" element={<AdminReports />} /></Route>
             <Route element={<ProtectedRoute permission="DanhMuc.QuanLy" />}><Route path="danh-muc" element={<AdminCategories />} /></Route>
             <Route element={<ProtectedRoute permission="Banner.QuanLy" />}><Route path="banner" element={<AdminBanners />} /></Route>

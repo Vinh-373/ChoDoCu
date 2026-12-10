@@ -29,7 +29,11 @@ public record LichSuMuaDichVuResponse(
     DateTime NgayMua,
     DateTime? NgayHetHan,
     string TrangThai,
-    IReadOnlyList<ThanhToanLichSuResponse> ThanhToans);
+    IReadOnlyList<ThanhToanLichSuResponse> ThanhToans,
+    int LuotDang,
+    int LuotDay,
+    int LuotDangConLai,
+    int LuotDayConLai);
 
 // Thông tin thanh toán được hiển thị bên trong lịch sử mua dịch vụ.
 public record ThanhToanLichSuResponse(

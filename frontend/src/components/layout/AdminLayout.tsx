@@ -11,6 +11,7 @@ export default function AdminLayout() {
   const allowed = new Set(user?.permissions ?? []);
   const items = [
     { to: "/quan-tri", label: "Dashboard", icon: "grid" as IconName, end: true, permission: "Dashboard.Xem" },
+    { to: "/quan-tri/nguoi-dung", label: "Người dùng", icon: "user" as IconName, permission: "NguoiDung.Xem" },
     { to: "/quan-tri/danh-muc", label: "Danh mục", icon: "tag" as IconName, permission: "DanhMuc.QuanLy" },
     { to: "/quan-tri/duyet-bai", label: "Bài đăng", icon: "image" as IconName, permission: "BaiDang.Duyet" },
     { to: "/quan-tri/dich-vu", label: "Gói dịch vụ", icon: "shield" as IconName, permission: "DichVu.Xem" },

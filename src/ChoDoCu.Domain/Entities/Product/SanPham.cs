@@ -15,4 +15,5 @@ public class SanPham : BaseEntity   // Id  <->  cột idSanPham
 
     /// <summary>Quan hệ 1-1: mỗi sản phẩm thuộc đúng một bài đăng.</summary>
     public BaiDang? BaiDang { get; set; }
+    public ICollection<SanPhamThuocTinh> SanPhamThuocTinhs { get; set; } = new List<SanPhamThuocTinh>();
 }

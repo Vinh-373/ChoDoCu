@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { dichVuApi } from "../../api/dichVu";
+import QuotaDetail from "../../components/account/QuotaDetail";
 import ServiceHero from "../../components/service/ServiceHero";
 import ServiceHistory from "../../components/service/ServiceHistory";
 import ServicePlanGrid from "../../components/service/ServicePlanGrid";
@@ -21,9 +22,10 @@ function QuotaSummary() {
   }
 
   return (
-    <p className="service-quota-summary">
-      Bạn đang có {quota.luotDang} lượt đăng · {quota.luotDay} lượt đẩy
-    </p>
+    <div className="service-quota-summary">
+      <p className="m-0">Bạn đang có {quota.luotDang} lượt đăng · {quota.luotDay} lượt đẩy</p>
+      <div className="mt-space-xs"><QuotaDetail thongTinLuot={quota.thongTinLuot} /></div>
+    </div>
   );
 }
 

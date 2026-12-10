@@ -19,6 +19,7 @@ public class ApplicationDbContext : IdentityDbContext<NguoiDung, IdentityRole<in
     public DbSet<AnhSanPham> AnhSanPhams => Set<AnhSanPham>();
     public DbSet<ThuocTinh> ThuocTinhs => Set<ThuocTinh>();
     public DbSet<DanhMucThuocTinh> DanhMucThuocTinhs => Set<DanhMucThuocTinh>();
+    public DbSet<SanPhamThuocTinh> SanPhamThuocTinhs => Set<SanPhamThuocTinh>();
     public DbSet<BaiDang> BaiDangs => Set<BaiDang>();
     public DbSet<HinhAnhBaiDang> HinhAnhBaiDangs => Set<HinhAnhBaiDang>();
     public DbSet<ThanhPho> ThanhPhos => Set<ThanhPho>();

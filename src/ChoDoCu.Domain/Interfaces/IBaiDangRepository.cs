@@ -9,6 +9,8 @@ public interface IBaiDangRepository : IRepository<BaiDang>
     /// <summary>Lấy bài đăng kèm sản phẩm, người đăng, danh mục, thành phố, ảnh.</summary>
     Task<BaiDang?> GetChiTietAsync(int id);
 
+    Task<IReadOnlyList<SanPhamThuocTinh>> GetThuocTinhSanPhamAsync(int idBaiDang);
+
     /// <summary>Lưu bài đăng và cập nhật mã tin theo ID trong cùng một transaction.</summary>
     Task AddWithGeneratedMaTinAsync(BaiDang baiDang);
 

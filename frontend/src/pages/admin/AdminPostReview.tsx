@@ -4,7 +4,6 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { baiDangApi, notifyAdminPostStatsUpdated } from "../../api/baiDang";
 import ReviewDecisionPanel from "../../components/admin/ReviewDecisionPanel";
 import ReviewSellerCard from "../../components/admin/ReviewSellerCard";
-import ReviewSpecs from "../../components/admin/ReviewSpecs";
 import MaterialIcon from "../../components/common/MaterialIcon";
 import { ErrorBox } from "../../components/common/State";
 import AdminSkeleton from "../../components/admin/AdminSkeleton";
@@ -137,7 +136,21 @@ export default function AdminPostReview() {
             <p className="m-0 font-price-lg text-price-lg text-error">{formatPrice(post.giaTien)}</p>
             {post.coThuongLuong && <span className="mt-space-xs inline-block rounded-full bg-tertiary-fixed px-space-sm py-space-2xs font-caption-bold text-caption-bold text-on-tertiary-fixed">Có thương lượng</span>}
           </section>
-          <ReviewSpecs items={post.thuocTinhs} />
+          <section className="rounded-xl bg-surface-container-lowest p-space-lg shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+            <h2 className="mb-space-sm mt-0 font-headline-3 text-headline-3 text-on-surface">Thông số kỹ thuật</h2>
+            {post.thuocTinhs?.length ? (
+              <dl className="m-0 grid grid-cols-2 gap-space-md">
+                {post.thuocTinhs.map((item) => (
+                  <div key={item.idThuocTinh} className="flex flex-col gap-space-2xs">
+                    <dt className="font-caption text-caption text-on-surface-variant">{item.tenThuocTinh}</dt>
+                    <dd className="m-0 font-caption-bold text-caption-bold text-on-surface">{item.giaTri}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="m-0 font-body-2 text-body-2 text-on-surface-variant">Tin không có thông số kỹ thuật.</p>
+            )}
+          </section>
           <section className="rounded-xl bg-surface-container-lowest p-space-lg shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
             <h2 className="mb-space-sm mt-0 font-headline-3 text-headline-3 text-on-surface">Mô tả</h2>
             <p className="m-0 whitespace-pre-line font-body-2 text-body-2 leading-relaxed text-on-surface">{post.noiDung}</p>

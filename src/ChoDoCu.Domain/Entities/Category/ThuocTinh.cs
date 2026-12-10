@@ -18,4 +18,5 @@ public class ThuocTinh : BaseEntity
     public ThuocTinh? ThuocTinhCha { get; set; }
     public ICollection<ThuocTinh> ThuocTinhCons { get; set; } = new List<ThuocTinh>();
     public ICollection<DanhMucThuocTinh> DanhMucThuocTinhs { get; set; } = new List<DanhMucThuocTinh>();
+    public ICollection<SanPhamThuocTinh> SanPhamThuocTinhs { get; set; } = new List<SanPhamThuocTinh>();
 }

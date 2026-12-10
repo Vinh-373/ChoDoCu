@@ -60,7 +60,7 @@ export default function AdminReports() {
               <tbody>
                 {data.items.map((r) => (
                   <tr key={r.id}>
-                    <td><Link to={`/bai-dang/${r.idBaiDang}`}>{r.tieuDeBaiDang}</Link></td>
+                    <td><Link to={`/quan-tri/bai-dang/${r.idBaiDang}`}>{r.tieuDeBaiDang}</Link></td>
                     <td>{r.tenNguoiBaoCao}</td>
                     <td>{r.noiDung}</td>
                     <td>{formatDateTime(r.ngayTao)}</td>

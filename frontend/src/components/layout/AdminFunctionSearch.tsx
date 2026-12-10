@@ -16,6 +16,7 @@ const adminFunctions: AdminFunction[] = [
   { label: "Bài đăng", path: "/quan-tri/duyet-bai", keywords: "duyệt bài tin đăng kiểm duyệt" },
   { label: "Giao dịch & Thanh toán", path: "/quan-tri/thanh-toan", keywords: "giao dịch payment thanh toán doanh thu", adminOnly: true },
   { label: "Gói dịch vụ", path: "/quan-tri/dich-vu", keywords: "dịch vụ giá bán đăng đẩy", adminOnly: true },
+  { label: "Người dùng", path: "/quan-tri/nguoi-dung", keywords: "tài khoản khóa mở khóa user", adminOnly: true },
   { label: "Báo cáo", path: "/quan-tri/bao-cao", keywords: "vi phạm báo xấu xử lý report", adminOnly: true },
   { label: "Danh mục", path: "/quan-tri/danh-muc", keywords: "phân loại sản phẩm category", adminOnly: true },
   { label: "Banner", path: "/quan-tri/banner", keywords: "quảng cáo hình ảnh", adminOnly: true },
