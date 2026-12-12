@@ -2,6 +2,7 @@ using System.Security.Claims;
 using ChoDoCu.Application.Features.Authorization.DTOs;
 using ChoDoCu.Application.Features.Authorization.Interfaces;
 using ChoDoCu.Domain.Constants;
+using ChoDoCu.Domain.Exceptions;
 using Microsoft.AspNetCore.Identity;
 
 namespace ChoDoCu.Application.Features.Authorization.Services;
@@ -55,6 +56,10 @@ public class RolePermissionService : IRolePermissionService
         if (role == null)
             return false;
 
+        if (string.Equals(role.Name, AppRoles.Admin, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(role.Name, AppRoles.User, StringComparison.OrdinalIgnoreCase))
+            throw new DomainException("Không thể chỉnh sửa quyền của vai trò hệ thống Admin hoặc User.");
+
         permissionCodes ??= new List<string>();
 
         // Chi chap nhan cac quyen da khai bao trong AppPermissions.All.
@@ -74,7 +79,7 @@ public class RolePermissionService : IRolePermissionService
 
         if (invalidCodes.Count > 0)
         {
-            throw new InvalidOperationException(
+            throw new DomainException(
                 $"Mã quyền không hợp lệ: {string.Join(", ", invalidCodes)}");
         }
 

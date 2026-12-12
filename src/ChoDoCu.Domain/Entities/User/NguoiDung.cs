@@ -24,6 +24,7 @@ public class NguoiDung : IdentityUser<int>
     public string GioiTinh { get; set; } = string.Empty;
     public int LuotDang { get; set; }
     public int LuotDay { get; set; }
+    public DateTime? NgayCapLuotMienPhi { get; set; }
     public DateTime NgayTao { get; set; } = DateTime.Now;
     public TrangThaiNguoiDung TrangThai { get; set; } = TrangThaiNguoiDung.HoatDong;
 

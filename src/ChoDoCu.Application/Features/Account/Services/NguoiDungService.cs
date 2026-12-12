@@ -3,6 +3,7 @@ using ChoDoCu.Application.Common.Interfaces;
 using ChoDoCu.Application.Common.Models;
 using ChoDoCu.Application.Features.Account.DTOs;
 using ChoDoCu.Application.Features.Account.Interfaces;
+using ChoDoCu.Application.Features.Quota;
 using ChoDoCu.Domain.Constants;
 using ChoDoCu.Domain.Entities;
 using ChoDoCu.Domain.Enums;
@@ -23,19 +24,22 @@ public class NguoiDungService : INguoiDungService
     private readonly IValidator<CapNhatHoSoRequest> _capNhatValidator;
     private readonly IEmailService _email;
     private readonly ILogger<NguoiDungService> _logger;
+    private readonly ILuotService _luotService;
 
     public NguoiDungService(
         IUnitOfWork uow,
         UserManager<NguoiDung> userManager,
         IValidator<CapNhatHoSoRequest> capNhatValidator,
         IEmailService email,
-        ILogger<NguoiDungService> logger)
+        ILogger<NguoiDungService> logger,
+        ILuotService luotService)
     {
         _uow = uow;
         _userManager = userManager;
         _capNhatValidator = capNhatValidator;
         _email = email;
         _logger = logger;
+        _luotService = luotService;
     }
 
     // ================= Hồ sơ cá nhân =================
@@ -47,14 +51,16 @@ public class NguoiDungService : INguoiDungService
 
         var roles = (await _uow.NguoiDungs.LayRolesAsync(new[] { idNguoiDung }))
             .GetValueOrDefault(idNguoiDung) ?? new List<string>();
+        var thongTinLuot = await _luotService.LayThongTinAsync(idNguoiDung);
 
         return new HoSoResponse(
             nd.Id, nd.HoTen, nd.Email ?? string.Empty, nd.SoDienThoai, nd.NgaySinh, nd.GioiTinh,
             nd.AnhNguoiDung,
             nd.IdThanhPho, nd.ThanhPho?.TenThanhPho,
             nd.IdPhuongXa, nd.PhuongXa?.TenPhuongXa,
-            nd.LuotDang, nd.LuotDay, nd.NgayTao, nd.TrangThai.ToString(), roles,
-            nd.TenGianHang, nd.DiaChiChiTiet, nd.GioiThieu);
+            thongTinLuot.TongLuotDang, thongTinLuot.TongLuotDay,
+            nd.NgayTao, nd.TrangThai.ToString(), roles,
+            nd.TenGianHang, nd.DiaChiChiTiet, nd.GioiThieu, thongTinLuot);
     }
 
     public async Task<HoSoResponse> CapNhatHoSoAsync(int idNguoiDung, CapNhatHoSoRequest request)

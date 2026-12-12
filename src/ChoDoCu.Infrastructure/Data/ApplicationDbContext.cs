@@ -2,6 +2,7 @@ using ChoDoCu.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage;
 using System.Data;
 
@@ -16,7 +17,8 @@ public class ApplicationDbContext : IdentityDbContext<NguoiDung, IdentityRole<in
     public DbSet<DanhMuc> DanhMucs => Set<DanhMuc>();
     public DbSet<SanPham> SanPhams => Set<SanPham>();
     public DbSet<AnhSanPham> AnhSanPhams => Set<AnhSanPham>();
-    public DbSet<ThuocTinhSanPham> ThuocTinhSanPhams => Set<ThuocTinhSanPham>();
+    public DbSet<ThuocTinh> ThuocTinhs => Set<ThuocTinh>();
+    public DbSet<DanhMucThuocTinh> DanhMucThuocTinhs => Set<DanhMucThuocTinh>();
     public DbSet<SanPhamThuocTinh> SanPhamThuocTinhs => Set<SanPhamThuocTinh>();
     public DbSet<BaiDang> BaiDangs => Set<BaiDang>();
     public DbSet<HinhAnhBaiDang> HinhAnhBaiDangs => Set<HinhAnhBaiDang>();
@@ -33,8 +35,6 @@ public class ApplicationDbContext : IdentityDbContext<NguoiDung, IdentityRole<in
     public DbSet<LichSuTimKiem> LichSuTimKiems => Set<LichSuTimKiem>();
     public DbSet<Banner> Banners => Set<Banner>();
     public DbSet<Hang> Hangs => Set<Hang>();
-    public DbSet<DongSanPham> DongSanPhams => Set<DongSanPham>();
-    public DbSet<DongCuThe> DongCuThes => Set<DongCuThe>();
     public DbSet<PhuongThucThanhToan> PhuongThucThanhToans => Set<PhuongThucThanhToan>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -78,7 +78,7 @@ public class ApplicationDbContext : IdentityDbContext<NguoiDung, IdentityRole<in
         {
             if (entry.State == EntityState.Added && string.IsNullOrWhiteSpace(entry.Entity.MaTin))
                 entry.Entity.MaTin = $"T{GetNextMaTinNumber():D5}";
-            else if (entry.State == EntityState.Modified)
+            else if (entry.State == EntityState.Modified && ShouldUpdateNgayCapNhat(entry))
                 entry.Entity.NgayCapNhat = DateTime.Now;
         }
     }
@@ -89,9 +89,18 @@ public class ApplicationDbContext : IdentityDbContext<NguoiDung, IdentityRole<in
         {
             if (entry.State == EntityState.Added && string.IsNullOrWhiteSpace(entry.Entity.MaTin))
                 entry.Entity.MaTin = $"T{await GetNextMaTinNumberAsync(cancellationToken):D5}";
-            else if (entry.State == EntityState.Modified)
+            else if (entry.State == EntityState.Modified && ShouldUpdateNgayCapNhat(entry))
                 entry.Entity.NgayCapNhat = DateTime.Now;
         }
+    }
+
+    private static bool ShouldUpdateNgayCapNhat(EntityEntry<BaiDang> entry)
+    {
+        var modifiedProperties = entry.Properties.Where(property => property.IsModified).ToList();
+        return !(entry.Property(b => b.DaXoa).IsModified
+            && entry.Property(b => b.NgayXoa).IsModified
+            && modifiedProperties.All(property =>
+                property.Metadata.Name is nameof(BaiDang.DaXoa) or nameof(BaiDang.NgayXoa)));
     }
 
     private int GetNextMaTinNumber()

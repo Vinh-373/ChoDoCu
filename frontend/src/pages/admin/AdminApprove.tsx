@@ -1,77 +1,293 @@
-import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
-import { baiDangApi } from "../../api/baiDang";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { baiDangApi, notifyAdminPostStatsUpdated } from "../../api/baiDang";
+import { danhMucApi } from "../../api/danhMuc";
+import AdminBulkBar from "../../components/admin/AdminBulkBar";
+import AdminPostStats from "../../components/admin/AdminPostStats";
+import AdminPostTable from "../../components/admin/AdminPostTable";
+import AdminPostTabs, { type AdminPostTab } from "../../components/admin/AdminPostTabs";
+import MaterialIcon from "../../components/common/MaterialIcon";
+import { ErrorBox } from "../../components/common/State";
 import { useToast } from "../../contexts/ToastContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
+import { useFetch } from "../../hooks/useFetch";
+import type { BaiDangQuanTriResponse, DanhMuc, TrangThaiBaiDang } from "../../types";
 import { getErrorMessage } from "../../utils/error";
-import { formatPrice, TRANG_THAI_BAI_DANG } from "../../utils/format";
-import type { BaiDang } from "../../types";
+import RejectPostDialog from "./RejectPostDialog";
+import AdminSkeleton from "../../components/admin/AdminSkeleton";
+import Icon from "../../components/common/Icon";
 
-/** BE chưa có API "danh sách chờ duyệt", nên staff mở tin theo mã (mã có trong thông báo/URL). */
+function flattenCategories(categories: DanhMuc[], depth = 0): { id: number; label: string }[] {
+  return categories.flatMap((category) => [
+    { id: category.id, label: `${"— ".repeat(depth)}${category.tenDanhMuc}` },
+    ...flattenCategories(category.danhMucCons ?? [], depth + 1),
+  ]);
+}
+
+function getTab(value: string | null): AdminPostTab {
+  if (value === "all") return "all";
+  if (value === "DaDuyet" || value === "BiTuChoi" || value === "DaAn" || value === "DaBan") return value;
+  return "ChoDuyet";
+}
+
 export default function AdminApprove() {
-  useDocumentTitle("Duyệt bài");
+  useDocumentTitle("Quản lý tin đăng hệ thống");
   const toast = useToast();
-  const [id, setId] = useState("");
-  const [post, setPost] = useState<BaiDang | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [keyword, setKeyword] = useState("");
+  const [debouncedKeyword, setDebouncedKeyword] = useState("");
+  const [categoryId, setCategoryId] = useState("");
+  const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
+  const [hoveredCategoryId, setHoveredCategoryId] = useState<number | null>(null);
+  const [dateMenuOpen, setDateMenuOpen] = useState(false);
+  const categoryMenuCloseTimer = useRef<number | null>(null);
+  const dateMenuCloseTimer = useRef<number | null>(null);
+  const [dateOrder, setDateOrder] = useState<"newest" | "oldest">("newest");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [rejectingPosts, setRejectingPosts] = useState<BaiDangQuanTriResponse[] | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showLayoutSkeleton, setShowLayoutSkeleton] = useState(true);
+  const skeletonStartedAt = useRef(Date.now());
+  const [showTableSkeleton, setShowTableSkeleton] = useState(true);
+  const tableSkeletonStartedAt = useRef(Date.now());
 
-  const load = async (e: FormEvent) => {
-    e.preventDefault();
-    const n = Number(id);
-    if (!Number.isInteger(n) || n <= 0) return toast("Mã tin phải là số nguyên dương.", "error");
-    setBusy(true);
-    try {
-      setPost(await baiDangApi.chiTiet(n));
-    } catch (err) {
-      setPost(null);
-      toast(getErrorMessage(err), "error");
-    } finally {
-      setBusy(false);
-    }
+  const tab = getTab(searchParams.get("trangThai"));
+  const status = tab === "all" ? undefined : tab as TrangThaiBaiDang;
+  const list = useFetch(
+    () => baiDangApi.quanTri({
+      ...(status ? { trangThai: status } : {}),
+      ...(debouncedKeyword ? { keyword: debouncedKeyword } : {}),
+      ...(categoryId ? { idDanhMuc: Number(categoryId) } : {}),
+      page,
+      pageSize,
+    }),
+    [status, debouncedKeyword, categoryId, page, pageSize],
+  );
+  const stats = useFetch(() => baiDangApi.thongKeQuanTri(), []);
+  const categories = useFetch(() => danhMucApi.layCay(), []);
+
+  useEffect(() => {
+    tableSkeletonStartedAt.current = Date.now();
+    setShowTableSkeleton(true);
+  }, [status, debouncedKeyword, categoryId, page, pageSize, dateOrder]);
+
+  useEffect(() => {
+    if (list.loading) return;
+    const remaining = Math.max(0, 500 - (Date.now() - tableSkeletonStartedAt.current));
+    const timer = window.setTimeout(() => setShowTableSkeleton(false), remaining);
+    return () => window.clearTimeout(timer);
+  }, [list.loading, status, debouncedKeyword, categoryId, page, pageSize, dateOrder]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedKeyword(keyword.trim()), 350);
+    return () => window.clearTimeout(timer);
+  }, [keyword]);
+
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [tab, debouncedKeyword, categoryId, page, pageSize]);
+
+  useEffect(() => {
+    if (list.loading || stats.loading) return;
+    const remaining = Math.max(0, 700 - (Date.now() - skeletonStartedAt.current));
+    const timer = window.setTimeout(() => setShowLayoutSkeleton(false), remaining);
+    return () => window.clearTimeout(timer);
+  }, [list.loading, stats.loading]);
+
+  const reload = () => {
+    skeletonStartedAt.current = Date.now();
+    setShowLayoutSkeleton(true);
+    list.reload();
+    stats.reload();
   };
 
-  const act = async (kind: "duyet" | "tuChoi") => {
-    if (!post) return;
-    setBusy(true);
-    try {
-      await (kind === "duyet" ? baiDangApi.duyet(post.id) : baiDangApi.tuChoi(post.id));
-      toast(kind === "duyet" ? "Đã duyệt tin." : "Đã từ chối tin.", "ok");
-      setPost(await baiDangApi.chiTiet(post.id));
-    } catch (err) {
-      toast(getErrorMessage(err), "error");
-    } finally {
-      setBusy(false);
-    }
+  const changeTab = (nextTab: AdminPostTab) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("trangThai", nextTab);
+    setSearchParams(next, { replace: true });
+    setPage(1);
   };
+
+  const processIds = async (ids: number[], action: (id: number) => Promise<void>, label: string) => {
+    setBusy(true);
+    let succeeded = 0;
+    let failed = 0;
+    for (const id of ids) {
+      try {
+        await action(id);
+        succeeded += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+    setBusy(false);
+    setSelectedIds([]);
+    setRejectingPosts(null);
+    if (succeeded > 0) notifyAdminPostStatsUpdated();
+    toast(`${label}: thành công ${succeeded}, thất bại ${failed}.`, failed ? "error" : "ok");
+    reload();
+  };
+
+  const approveOne = async (post: BaiDangQuanTriResponse) => {
+    if (!window.confirm(`Xác nhận duyệt tin ${post.maTin} - "${post.tieuDe}"?`)) return;
+    await processIds([post.id], (id) => baiDangApi.duyet(id), "Duyệt tin hoàn tất");
+  };
+
+  const reject = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const reason = rejectReason.trim();
+    if (!reason || !rejectingPosts) {
+      toast("Vui lòng nhập lý do từ chối.", "error");
+      return;
+    }
+    void processIds(
+      rejectingPosts.map((post) => post.id),
+      (id) => baiDangApi.tuChoi(id, { lyDo: reason }),
+      "Từ chối tin hoàn tất",
+    );
+  };
+
+  const openRejectDialog = (posts: BaiDangQuanTriResponse[]) => {
+    setRejectingPosts(posts);
+    setRejectReason("");
+  };
+
+  const categoryOptions = flattenCategories(categories.data ?? []);
+  const rootCategories = categories.data ?? [];
+  const activeCategory = categoryOptions.find((category) => category.id === Number(categoryId));
+  const enterMenu = (timer: React.MutableRefObject<number | null>, open: () => void) => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+    open();
+  };
+  const leaveMenu = (timer: React.MutableRefObject<number | null>, close: () => void) => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(close, 280);
+  };
+  const selectedPosts = (list.data?.items ?? []).filter((post) => selectedIds.includes(post.id));
+  const sortedPosts = [...(list.data?.items ?? [])].sort((a, b) => {
+    const difference = new Date(a.ngayDang).getTime() - new Date(b.ngayDang).getTime();
+    return dateOrder === "newest" ? -difference : difference;
+  });
+
+  if (showLayoutSkeleton || (list.loading && !list.data && stats.loading)) {
+    return <AdminSkeleton variant="posts" label="Đang tải trang quản lý bài đăng" />;
+  }
 
   return (
-    <div className="stack">
-      <h1>Duyệt bài</h1>
-      <form className="row" onSubmit={load}>
-        <div className="field">
-          <label htmlFor="id">Mã tin đăng</label>
-          <input id="id" inputMode="numeric" value={id} onChange={(e) => setId(e.target.value)} required />
+    <div className="space-y-space-2xl">
+      <header className="flex flex-wrap items-start justify-between gap-space-lg">
+        <div>
+          <h1 className="admin-page-title">Quản lý tin đăng hệ thống</h1>
+          <p className="mb-0 mt-space-xs text-body-2 text-on-surface-variant">
+            Theo dõi, kiểm duyệt và quản lý trạng thái tin đăng trên toàn hệ thống.
+          </p>
         </div>
-        <button className="btn" disabled={busy}>Mở tin</button>
-      </form>
+        <button
+          type="button"
+          className="btn btn-sm admin-refresh-button"
+          onClick={reload}
+          disabled={list.loading || stats.loading}
+        >
+          <span className={list.loading || stats.loading ? "admin-refresh-icon is-spinning" : "admin-refresh-icon"}><Icon name="refresh" size={15} /></span>
+          {list.loading || stats.loading ? "Đang tải…" : "Làm mới dữ liệu"}
+        </button>
+      </header>
 
-      {post && (
-        <div className="panel stack">
-          <h2>{post.tieuDe}</h2>
-          <p><span className="price-tag">{formatPrice(post.giaTien)}</span></p>
-          <p className="prose">{post.noiDung}</p>
-          <p className="muted">
-            {post.tenNguoiDang} · {post.tenDanhMuc} · {post.diaChi}
-          </p>
-          <p>
-            Trạng thái: <span className="badge">{TRANG_THAI_BAI_DANG[post.trangThai] ?? post.trangThai}</span>
-          </p>
-          <div className="row">
-            <button className="btn btn-ok" disabled={busy} onClick={() => void act("duyet")}>Duyệt</button>
-            <button className="btn btn-danger" disabled={busy} onClick={() => void act("tuChoi")}>Từ chối</button>
-            <Link to={`/bai-dang/${post.id}`} className="btn btn-ghost">Xem trang tin</Link>
+      <AdminPostStats stats={stats.data} loading={stats.loading} />
+      {stats.error && <ErrorBox message={stats.error} onRetry={stats.reload} />}
+      {categories.error && <ErrorBox message={categories.error} onRetry={categories.reload} />}
+
+      <AdminPostTabs value={tab} stats={stats.data} onChange={changeTab} />
+
+      <section className="admin-post-filters flex flex-wrap items-end gap-space-lg rounded-xl border border-outline-variant bg-surface-container-lowest p-space-lg">
+        <label className="min-w-[220px] flex-1 text-caption-bold text-on-surface-variant" htmlFor="admin-post-search">
+          <span className="admin-post-filter-label">Tìm tin đăng</span>
+          <span className="relative block">
+            <MaterialIcon name="search" size={20} className="absolute left-space-sm top-1/2 -translate-y-1/2 text-outline" />
+            <input
+              id="admin-post-search"
+              type="search"
+              value={keyword}
+              onChange={(event) => { setKeyword(event.target.value); setPage(1); }}
+              placeholder="Mã tin, tiêu đề, người đăng hoặc SĐT"
+              className="w-full rounded-lg border border-outline-variant bg-surface px-space-3xl py-space-sm pl-10 font-body-2 text-body-2 text-on-surface outline-none focus:border-primary"
+            />
+          </span>
+        </label>
+        <div className="admin-category-tree-filter text-caption-bold text-on-surface-variant" onMouseLeave={() => leaveMenu(categoryMenuCloseTimer, () => { setCategoryMenuOpen(false); setHoveredCategoryId(null); })}>
+          <span className="admin-post-filter-label">Danh mục</span>
+          <div className="admin-category-tree-control" onMouseEnter={() => enterMenu(categoryMenuCloseTimer, () => setCategoryMenuOpen(true))}>
+            <button type="button" className="admin-category-tree-trigger" aria-expanded={categoryMenuOpen} onClick={() => setCategoryMenuOpen((open) => !open)}>
+              {activeCategory?.label.replace(/^—\s*/, "") ?? "Tất cả danh mục"}<MaterialIcon name="expand_more" size={18} />
+            </button>
+            {categoryMenuOpen && <div className={`admin-category-tree-menu${rootCategories.find((category) => category.id === hoveredCategoryId)?.danhMucCons?.length ? " is-expanded" : ""}`} onMouseEnter={() => enterMenu(categoryMenuCloseTimer, () => setCategoryMenuOpen(true))}>
+              <button type="button" className={`admin-category-tree-item${!categoryId ? " is-selected" : ""}`} onMouseEnter={() => setHoveredCategoryId(null)} onClick={() => { setCategoryId(""); setPage(1); setCategoryMenuOpen(false); }}>Tất cả danh mục</button>
+              <div className="admin-category-tree-columns">
+                <div className="admin-category-tree-roots">{rootCategories.map((category) => (
+                  <button key={category.id} type="button" className={`admin-category-tree-item${hoveredCategoryId === category.id ? " is-hovered" : ""}${Number(categoryId) === category.id ? " is-selected" : ""}`} onMouseEnter={() => setHoveredCategoryId(category.id)} onClick={() => { setCategoryId(String(category.id)); setPage(1); setCategoryMenuOpen(false); }}>
+                    {category.tenDanhMuc}{category.danhMucCons?.length ? <MaterialIcon name="chevron_right" size={16} /> : null}
+                  </button>
+                ))}</div>
+                {rootCategories.find((category) => category.id === hoveredCategoryId)?.danhMucCons?.length ? <div className="admin-category-tree-children">{rootCategories.find((category) => category.id === hoveredCategoryId)?.danhMucCons.map((child) => (
+                  <button key={child.id} type="button" className={`admin-category-tree-item${Number(categoryId) === child.id ? " is-selected" : ""}`} onClick={() => { setCategoryId(String(child.id)); setPage(1); setCategoryMenuOpen(false); }}>{child.tenDanhMuc}</button>
+                ))}</div> : null}
+              </div>
+            </div>}
           </div>
         </div>
+        <div className="admin-post-date-filter text-caption-bold text-on-surface-variant" onMouseLeave={() => leaveMenu(dateMenuCloseTimer, () => setDateMenuOpen(false))}>
+          <span className="admin-post-filter-label">Sắp xếp theo ngày đăng</span>
+          <div className="admin-category-tree-control" onMouseEnter={() => enterMenu(dateMenuCloseTimer, () => setDateMenuOpen(true))}>
+            <button type="button" className="admin-category-tree-trigger admin-date-order-trigger" aria-expanded={dateMenuOpen} onClick={() => setDateMenuOpen((open) => !open)}>
+              {dateOrder === "newest" ? "Mới nhất" : "Cũ nhất"}<MaterialIcon name="expand_more" size={18} />
+            </button>
+            {dateMenuOpen && <div className="admin-category-tree-menu admin-date-order-menu" onMouseEnter={() => enterMenu(dateMenuCloseTimer, () => setDateMenuOpen(true))}>
+              {([ ["newest", "Mới nhất"], ["oldest", "Cũ nhất"] ] as const).map(([value, label]) => <button key={value} type="button" className={`admin-category-tree-item${dateOrder === value ? " is-selected" : ""}`} onClick={() => { setDateOrder(value); setDateMenuOpen(false); }}>{label}</button>)}
+            </div>}
+          </div>
+        </div>
+      </section>
+
+      {selectedPosts.length > 0 && (
+        <AdminBulkBar
+          selectedCount={selectedPosts.length}
+          disabled={busy || list.loading}
+          onApprove={() => void processIds(selectedPosts.map((post) => post.id), (id) => baiDangApi.duyet(id), "Duyệt tin hoàn tất")}
+          onReject={() => openRejectDialog(selectedPosts)}
+        />
+      )}
+
+      <AdminPostTable
+        items={sortedPosts}
+        totalCount={list.data?.totalCount ?? 0}
+        page={page}
+        pageSize={pageSize}
+        totalPages={list.data?.totalPages ?? 0}
+        loading={list.loading || showTableSkeleton}
+        error={list.error}
+        selectedIds={selectedIds}
+        busy={busy}
+        onRetry={list.reload}
+        onPageChange={setPage}
+        onPageSizeChange={(value) => { setPageSize(value); setPage(1); }}
+        onSelectionChange={setSelectedIds}
+        onApprove={(post) => void approveOne(post)}
+        onReject={(post) => openRejectDialog([post])}
+      />
+
+      {rejectingPosts && (
+        <RejectPostDialog
+          posts={rejectingPosts}
+          reason={rejectReason}
+          busy={busy}
+          onReasonChange={setRejectReason}
+          onCancel={() => setRejectingPosts(null)}
+          onSubmit={reject}
+        />
       )}
     </div>
   );

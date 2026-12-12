@@ -20,7 +20,22 @@ public class TimKiemService : ITimKiemService
 
     public async Task<List<LichSuTimKiemResponse>> LichSuGanNhatAsync(int idNguoiDung, int soLuong = 10)
     {
-        var list = await _uow.LichSuTimKiems.LichSuGanNhatAsync(idNguoiDung, soLuong);
-        return list.Select(x => new LichSuTimKiemResponse(x.Id, x.TuKhoa, x.NgayTao)).ToList();
+        var list = await _uow.LichSuTimKiems.LichSuGanNhatAsync(idNguoiDung, Math.Clamp(soLuong, 1, 50));
+        return list.Select(x => new LichSuTimKiemResponse(x.TuKhoa, x.NgayTao)).ToList();
+    }
+
+    public Task XoaLichSuAsync(int idNguoiDung, string? tuKhoa) => _uow.LichSuTimKiems.XoaAsync(idNguoiDung, tuKhoa);
+
+    public async Task<List<TuKhoaPhoBienResponse>> PhoBienAsync(int soLuong = 8)
+    {
+        var list = await _uow.LichSuTimKiems.PhoBienAsync(DateTime.Now.AddDays(-30), Math.Clamp(soLuong, 1, 30));
+        return list.Select(x => new TuKhoaPhoBienResponse(x.TuKhoa, x.SoLan)).ToList();
+    }
+
+    public async Task<List<string>> GoiYAsync(string? q, int soLuong = 8)
+    {
+        if (string.IsNullOrWhiteSpace(q) || q.Trim().Length < 2) return [];
+        var list = await _uow.BaiDangs.GoiYTieuDeAsync(q.Trim(), Math.Clamp(soLuong, 1, 20));
+        return list.ToList();
     }
 }

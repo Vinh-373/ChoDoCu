@@ -6,8 +6,11 @@ public interface IDanhMucRepository : IRepository<DanhMuc>
 {
     /// <summary>Toàn bộ cây danh mục (cha + con), dùng cho trang chủ / menu lọc.</summary>
     Task<IReadOnlyList<DanhMuc>> GetCayDanhMucAsync();
-    Task<IReadOnlyList<ThuocTinhSanPham>> GetThuocTinhDanhMucAsync(int idDanhMuc);
-    Task<IReadOnlyList<Hang>> GetHangsDanhMucAsync(int idDanhMuc);
-    Task<IReadOnlyList<DongSanPham>> GetDongSanPhamsDanhMucAsync(int idDanhMuc, int? idHang);
+    Task<int> CountAsync(string? trangThai = null, bool chiDanhMucChinh = false);
+    Task<bool> CoDanhMucChaNgungHoatDongAsync(int? idDanhMucCha);
+    Task CapNhatTrangThaiCayAsync(int idDanhMuc, string trangThai);
+    Task<IReadOnlyList<ThuocTinh>> GetThuocTinhDanhMucAsync(int idDanhMuc);
+    Task<IReadOnlyList<ThuocTinh>> GetThuocTinhAsync();
+    Task GanThuocTinhAsync(int idDanhMuc, IReadOnlyCollection<int> idsThuocTinh);
     Task<bool> CoDanhMucConAsync(int idDanhMuc);
 }

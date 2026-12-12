@@ -6,10 +6,13 @@ export default function PostAdButton() {
   return (
     <Link
       to="/dang-bai"
-      className="h-11 px-space-lg bg-primary-container text-on-primary font-button-text text-button-text rounded-xl hover:bg-primary hover:no-underline no-underline transition-colors flex items-center justify-center gap-space-xs shadow-md shrink-0"
+      className="site-post-btn h-11 px-space-lg font-button-text text-button-text no-underline hover:no-underline flex items-center justify-center gap-space-xs shrink-0"
     >
-      <MaterialIcon name="add_circle" size={22} />
-      <span className="hidden sm:inline tracking-wide uppercase font-bold">Đăng tin</span>
+      <MaterialIcon
+        name="add_circle"
+        size={22}
+      />
+      <span className="hidden sm:inline font-bold">Đăng tin</span>
     </Link>
   );
 }

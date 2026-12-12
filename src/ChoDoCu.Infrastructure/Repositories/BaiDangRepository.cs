@@ -34,38 +34,31 @@ public class BaiDangRepository : Repository<BaiDang>, IBaiDangRepository
             .Include(b => b.AnhSanPhams)
             .FirstOrDefaultAsync(b => b.Id == id);
 
-    public Task<bool> IsSanPhamUsedByOtherBaiDangAsync(int idSanPham, int idBaiDang) =>
-        _dbSet.AnyAsync(b => b.IdSanPham == idSanPham && b.Id != idBaiDang);
-
-    public void RemoveWithSanPham(BaiDang baiDang, bool xoaSanPham)
-    {
-        _dbSet.Remove(baiDang);
-        _context.SanPhamThuocTinhs.RemoveRange(baiDang.SanPham.SanPhamThuocTinhs);
-        if (xoaSanPham)
-            _context.SanPhams.Remove(baiDang.SanPham);
-    }
-
-    public async Task<IReadOnlyCollection<string>> GetDuongDanDangSuDungAsync(
-        IReadOnlyCollection<string> duongDans)
-    {
-        if (duongDans.Count == 0)
-            return Array.Empty<string>();
-
-        var hinhAnhBaiDang = await _context.HinhAnhBaiDangs.AsNoTracking()
-            .Where(h => duongDans.Contains(h.DuongDan))
-            .Select(h => h.DuongDan)
-            .Distinct()
-            .ToListAsync();
-        var anhSanPham = await _context.AnhSanPhams.AsNoTracking()
-            .Where(a => duongDans.Contains(a.Url))
-            .Select(a => a.Url)
-            .Distinct()
+    public async Task<IReadOnlyList<SanPhamThuocTinh>> GetThuocTinhSanPhamAsync(int idBaiDang) =>
+        await _context.SanPhamThuocTinhs
+            .AsNoTracking()
+            .Include(x => x.ThuocTinh)
+            .Where(x => x.SanPham.BaiDang != null && x.SanPham.BaiDang.Id == idBaiDang)
+            .OrderBy(x => x.ThuocTinh.ThuTu)
+            .ThenBy(x => x.ThuocTinh.Id)
             .ToListAsync();
 
-        return hinhAnhBaiDang.Concat(anhSanPham).Distinct().ToArray();
+    public async Task<IReadOnlyList<string>> GoiYTieuDeAsync(string tuKhoa, int soLuong)
+    {
+        var now = DateTime.Now;
+        return await _dbSet.AsNoTracking()
+            .Where(b => b.TrangThai == TrangThaiBaiDang.DaDuyet
+                && (b.NgayHetHan == null || b.NgayHetHan > now)
+                && b.TieuDe.Contains(tuKhoa))
+            .GroupBy(b => b.TieuDe)
+            .Select(g => new { TieuDe = g.Key, Moi = g.Max(b => b.NgayDang) })
+            .OrderByDescending(x => x.Moi)
+            .Select(x => x.TieuDe)
+            .Take(soLuong)
+            .ToListAsync();
     }
 
-    public async Task<(IReadOnlyList<BaiDang> Items, int TotalCount)> TimKiemAsync(
+    public async Task<(IReadOnlyList<(BaiDang BaiDang, bool LaTinUuTien)> Items, int TotalCount)> TimKiemAsync(
         int? idDanhMuc,
         int? idThanhPho,
         int? idPhuongXa,
@@ -126,10 +119,14 @@ public class BaiDangRepository : Repository<BaiDang>, IBaiDangRepository
         var sortedQuery = sapXep switch
         {
             "uuTien" => query
-                .OrderByDescending(b => b.UuTien.HasValue && b.UuTien.Value > now)
-                .ThenByDescending(b => b.NgayDayTin ?? b.NgayDang),
+                .OrderByDescending(b => _context.MuaDichVus.Any(m =>
+                    m.IdNguoiDung == b.IdNguoiDung
+                    && m.TrangThai == TrangThaiThanhToan.ThanhCong
+                    && m.NgayHetHan > now))
+                .ThenByDescending(b => b.NgayDayTin ?? b.NgayDang)
+                .ThenByDescending(b => b.Id),
             "moiNhat" => query
-                .OrderByDescending(b => b.NgayDayTin ?? b.NgayDang),
+                .OrderByDescending(b => b.NgayDang),
             "giaTang" => query
                 .OrderBy(b => b.Gia),
             "giaGiam" => query
@@ -139,11 +136,24 @@ public class BaiDangRepository : Repository<BaiDang>, IBaiDangRepository
             _ => throw new ArgumentOutOfRangeException(nameof(sapXep))
         };
 
-        var items = await sortedQuery
-            .ThenByDescending(b => b.Id)
+        if (sapXep != "uuTien")
+            sortedQuery = sortedQuery
+                .ThenByDescending(b => b.NgayDang)
+                .ThenByDescending(b => b.Id);
+
+        var ketQua = await sortedQuery
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
+            .Select(b => new
+            {
+                BaiDang = b,
+                LaTinUuTien = _context.MuaDichVus.Any(m =>
+                    m.IdNguoiDung == b.IdNguoiDung
+                    && m.TrangThai == TrangThaiThanhToan.ThanhCong
+                    && m.NgayHetHan > now)
+            })
             .ToListAsync();
+        var items = ketQua.Select(x => (x.BaiDang, x.LaTinUuTien)).ToList();
 
         return (items, total);
     }
@@ -219,6 +229,43 @@ public class BaiDangRepository : Repository<BaiDang>, IBaiDangRepository
         return (items, total);
     }
 
+    public async Task<(IReadOnlyList<TProjection> Items, int TotalCount)> DanhSachQuanTriAsync<TProjection>(
+        TrangThaiBaiDang? trangThai,
+        string? keyword,
+        int? idDanhMuc,
+        int page,
+        int pageSize,
+        Expression<Func<BaiDang, TProjection>> selector)
+    {
+        var query = _dbSet.AsNoTracking().Where(b => !b.DaXoa);
+
+        if (trangThai.HasValue)
+            query = query.Where(b => b.TrangThai == trangThai.Value);
+        if (idDanhMuc.HasValue)
+            query = query.Where(b => b.IdDanhMuc == idDanhMuc.Value);
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            var tuKhoa = keyword.Trim();
+            query = query.Where(b =>
+                b.TieuDe.Contains(tuKhoa)
+                || b.MaTin.Contains(tuKhoa)
+                || b.NguoiDung.HoTen.Contains(tuKhoa)
+                || b.NguoiDung.SoDienThoai.Contains(tuKhoa));
+        }
+
+        var total = await query.CountAsync();
+        var sortedQuery = trangThai == TrangThaiBaiDang.ChoDuyet
+            ? query.OrderBy(b => b.NgayDang).ThenBy(b => b.Id)
+            : query.OrderByDescending(b => b.NgayDang).ThenByDescending(b => b.Id);
+        var items = await sortedQuery
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(selector)
+            .ToListAsync();
+
+        return (items, total);
+    }
+
     public async Task<IReadOnlyDictionary<TrangThaiBaiDang, int>> ThongKeCuaToiAsync(int idNguoiDung)
     {
         var counts = await _dbSet.AsNoTracking()
@@ -228,6 +275,22 @@ public class BaiDangRepository : Repository<BaiDang>, IBaiDangRepository
             .ToDictionaryAsync(x => x.TrangThai, x => x.SoLuong);
 
         return counts;
+    }
+
+    public async Task<(IReadOnlyDictionary<TrangThaiBaiDang, int> ByStatus, int TodayCount)> ThongKeQuanTriAsync(
+        DateTime ngayHomNay)
+    {
+        var byStatus = await _dbSet.AsNoTracking()
+            .Where(b => !b.DaXoa)
+            .GroupBy(b => b.TrangThai)
+            .Select(group => new { TrangThai = group.Key, SoLuong = group.Count() })
+            .ToDictionaryAsync(x => x.TrangThai, x => x.SoLuong);
+
+        var ngayMai = ngayHomNay.AddDays(1);
+        var todayCount = await _dbSet.AsNoTracking()
+            .CountAsync(b => !b.DaXoa && b.NgayDang >= ngayHomNay && b.NgayDang < ngayMai);
+
+        return (byStatus, todayCount);
     }
 
     public Task<TProjection?> GetChiTietProjectionAsync<TProjection>(
@@ -247,15 +310,6 @@ public class BaiDangRepository : Repository<BaiDang>, IBaiDangRepository
     public async Task<IReadOnlyList<AnhSanPham>> GetAnhSanPhamChiTietAsync(int id) =>
         await _context.AnhSanPhams.AsNoTracking()
             .Where(a => a.IdBaiDang == id)
-            .ToListAsync();
-
-    public async Task<IReadOnlyList<TProjection>> GetThuocTinhChiTietAsync<TProjection>(
-        int id,
-        Expression<Func<SanPhamThuocTinh, TProjection>> selector) =>
-        await _context.SanPhamThuocTinhs.AsNoTracking()
-            .Where(t => t.SanPham.BaiDang != null && t.SanPham.BaiDang.Id == id)
-            .OrderBy(t => t.ThuocTinh.ThuTu)
-            .Select(selector)
             .ToListAsync();
 
     public async Task TangLuotXemAsync(int id)

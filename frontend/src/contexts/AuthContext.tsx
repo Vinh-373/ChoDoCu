@@ -9,6 +9,7 @@ interface AuthContextValue {
   isStaff: boolean; // Admin hoặc Moderator
   isAdmin: boolean;
   login: (data: DangNhapRequest) => Promise<void>;
+  loginAdmin: (data: DangNhapRequest) => Promise<void>;
   register: (data: DangKyRequest) => Promise<void>;
   loginWithGoogle: (idToken: string) => Promise<void>;
   logout: () => void;
@@ -53,8 +54,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const login = useCallback(async (data: DangNhapRequest) => save(await authApi.dangNhap(data)), [save]);
-  const loginWithGoogle = useCallback(async (idToken: string) => save(await authApi.dangNhapGoogle(idToken)), [save]);
+  const login = useCallback(async (data: DangNhapRequest) => {
+    const result = await authApi.dangNhap(data);
+    if (result.role !== "User") {
+      throw new Error("Tài khoản quản trị vui lòng đăng nhập tại cổng quản trị.");
+    }
+    save(result);
+  }, [save]);
+  const loginAdmin = useCallback(async (data: DangNhapRequest) => {
+    const result = await authApi.dangNhap(data);
+    if (result.role === "User") {
+      throw new Error("Tài khoản người dùng không thể đăng nhập tại cổng quản trị.");
+    }
+    save(result);
+  }, [save]);
+  const loginWithGoogle = useCallback(async (idToken: string) => {
+    const result = await authApi.dangNhapGoogle(idToken);
+    if (result.role !== "User") {
+      throw new Error("Tài khoản quản trị vui lòng đăng nhập tại cổng quản trị.");
+    }
+    save(result);
+  }, [save]);
   const register = useCallback(async (data: DangKyRequest) => save(await authApi.dangKy(data)), [save]);
 
   // Token hết hạn: interceptor phát sự kiện, ở đây đăng xuất và báo cho người dùng.
@@ -74,13 +94,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin: role === "Admin",
       isStaff: role === "Admin" || role === "Moderator",
       login,
+      loginAdmin,
       register,
       loginWithGoogle,
       logout,
       updateUser,
       hasRole: (...roles: string[]) => roles.includes(role),
     };
-  }, [user, login, register, loginWithGoogle, logout, updateUser]);
+  }, [user, login, loginAdmin, register, loginWithGoogle, logout, updateUser]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

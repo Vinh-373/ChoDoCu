@@ -19,10 +19,6 @@ public class SanPhamConfiguration : IEntityTypeConfiguration<SanPham>
         builder.HasOne(x => x.DanhMuc).WithMany(x => x.SanPhams)
             .HasForeignKey(x => x.IdDanhMuc).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(x => x.Hang).WithMany(x => x.SanPhams)
-    .HasForeignKey(x => x.IdHang).OnDelete(DeleteBehavior.Restrict);
-builder.HasOne(x => x.DongSanPham).WithMany(x => x.SanPhams)
-    .HasForeignKey(x => x.IdDongSanPham).OnDelete(DeleteBehavior.Restrict);
-builder.HasOne(x => x.DongCuThe).WithMany(x => x.SanPhams)
-    .HasForeignKey(x => x.IdDongCuThe).OnDelete(DeleteBehavior.Restrict);
+            .HasForeignKey(x => x.IdHang).OnDelete(DeleteBehavior.Restrict);
     }
 }

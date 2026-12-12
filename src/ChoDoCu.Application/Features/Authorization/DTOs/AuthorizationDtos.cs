@@ -2,11 +2,7 @@
 namespace ChoDoCu.Application.Features.Authorization.DTOs;
 
 // Tao vai tro
-public sealed record CreateRoleRequest(
-    string MaVaiTro,
-    string TenVaiTro,
-    string? MoTa
-);
+public sealed record CreateRoleRequest(string TenVaiTro, string? MoTa = null);
 
 // Cap nhat vai tro
 public sealed record UpdateRoleRequest(
@@ -20,7 +16,7 @@ public sealed record UpdateRolePermissionsRequest(
 );
 
 // Thong tin vai tro
-public sealed record RoleDto(int Id, string TenVaiTro);
+public sealed record RoleDto(int Id, string TenVaiTro, int SoNguoiDung = 0);
 
 // Thong tin quyen
 public sealed record PermissionDto(
@@ -43,3 +39,4 @@ public sealed record RolePermissionDto(
     string TenVaiTro,
     IReadOnlyList<PermissionDto> Permissions
 );
+

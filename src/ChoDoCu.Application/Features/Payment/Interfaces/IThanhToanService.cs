@@ -14,5 +14,15 @@ public interface IThanhToanService
 
     Task<ThanhToanTrangThaiResponse> TrangThaiAsync(int idNguoiDung, int idThanhToan);
 
+    Task<AdminThanhToanPageResponse> DanhSachQuanTriAsync(
+        string? tuKhoa, string? trangThai, int? idPhuongThucTT,
+        DateTime? tuNgay, DateTime? denNgay, int page, int pageSize,
+        CancellationToken cancellationToken = default);
+
+    Task<AdminThanhToanDetailResponse> ChiTietQuanTriAsync(
+        int idThanhToan, CancellationToken cancellationToken = default);
+
+    Task<AdminThanhToanPageResponse> TongQuanQuanTriAsync(CancellationToken cancellationToken = default);
+
     Task XuLyCallbackAsync(string tenNhaCungCap, IReadOnlyDictionary<string, string> thamSo);
 }

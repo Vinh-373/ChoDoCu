@@ -61,6 +61,11 @@ public class BaiDangController : ControllerBase
     }
 
     [HasPermission(AppPermissions.BaiDangDuyet)]
+    /// <summary>Gợi ý tiêu đề khi đang gõ ô tìm kiếm (cần ít nhất 2 ký tự).</summary>
+    [HttpGet("goi-y")]
+    public async Task<IActionResult> GoiY([FromQuery] string? q, [FromQuery] int soLuong = 8)
+        => Ok(await _timKiemService.GoiYAsync(q, soLuong));
+
     [HttpGet("cho-duyet")]
     public async Task<IActionResult> DanhSachChoDuyet(
         [FromQuery] string? keyword,
@@ -70,6 +75,27 @@ public class BaiDangController : ControllerBase
     {
         var ketQua = await _baiDangService.DanhSachChoDuyetAsync(keyword, idDanhMuc, page, pageSize);
         return Ok(ketQua);
+    }
+
+    [HasPermission(AppPermissions.BaiDangDuyet)]
+    [HttpGet("quan-tri")]
+    public async Task<IActionResult> DanhSachQuanTri(
+        [FromQuery] TrangThaiBaiDang? trangThai,
+        [FromQuery] string? keyword,
+        [FromQuery] int? idDanhMuc,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
+    {
+        var ketQua = await _baiDangService.DanhSachQuanTriAsync(
+            trangThai, keyword, idDanhMuc, page, pageSize);
+        return Ok(ketQua);
+    }
+
+    [HasPermission(AppPermissions.BaiDangDuyet)]
+    [HttpGet("quan-tri/thong-ke")]
+    public async Task<IActionResult> ThongKeQuanTri()
+    {
+        return Ok(await _baiDangService.ThongKeQuanTriAsync());
     }
 
     [Authorize]
@@ -222,6 +248,14 @@ public class BaiDangController : ControllerBase
     public async Task<IActionResult> TuChoi(int id, [FromBody] TuChoiBaiDangRequest request)
     {
         await _baiDangService.TuChoiAsync(id, request.LyDo);
+        return NoContent();
+    }
+
+    [HasPermission(AppPermissions.BaiDangDuyet)]
+    [HttpPut("{id:int}/quan-tri/trang-thai")]
+    public async Task<IActionResult> CapNhatTrangThaiQuanTri(int id, [FromBody] CapNhatTrangThaiQuanTriRequest request)
+    {
+        await _baiDangService.CapNhatTrangThaiQuanTriAsync(id, request.TrangThai, request.LyDo);
         return NoContent();
     }
 

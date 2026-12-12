@@ -1,4 +1,5 @@
 using ChoDoCu.Application.Common.Interfaces;
+using ChoDoCu.Application.Features.Post;
 using ChoDoCu.Domain.Entities;
 using ChoDoCu.Domain.Interfaces;
 using ChoDoCu.Infrastructure.Data;
@@ -6,6 +7,7 @@ using ChoDoCu.Infrastructure.Repositories;
 using ChoDoCu.Infrastructure.Services;
 using ChoDoCu.Infrastructure.Services.Payments;
 using ChoDoCu.Application.Features.Payment.Interfaces;
+using ChoDoCu.Application.Features.Dashboard.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -42,6 +44,7 @@ public static class DependencyInjection
             .AddDefaultTokenProviders();                  // Cần cho quên mật khẩu, xác thực email...
 
         services.Configure<JwtSettings>(configuration.GetSection("Jwt"));
+        services.Configure<BaiDangSettings>(configuration.GetSection("BaiDang"));
         // Đọc thông tin merchant/URL/khóa bí mật từ hai nhánh cấu hình thanh toán.
         services.Configure<MoMoSettings>(configuration.GetSection("Payment:MoMo"));
         services.Configure<VnPaySettings>(configuration.GetSection("Payment:VnPay"));
@@ -57,6 +60,7 @@ public static class DependencyInjection
         services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromHours(tokenHours));
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IAdminDashboardService, AdminDashboardService>();
         services.AddScoped<IJwtService, JwtService>();
 
         services.Configure<CloudinarySettings>(

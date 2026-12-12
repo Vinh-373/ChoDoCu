@@ -4,6 +4,7 @@ using ChoDoCu.Application.Features.Authorization.Interfaces;
 using ChoDoCu.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ChoDoCu.Domain.Entities;
 
 namespace ChoDoCu.API.Controllers.Admin;
 
@@ -25,6 +26,25 @@ public class RolesController : ControllerBase
     public async Task<IActionResult> GetAll()
     {
         return Ok(await _roleService.GetAllAsync());
+    }
+
+    [HttpGet("users")]
+    public async Task<IActionResult> GetUsers([FromQuery] string? keyword, [FromQuery] string? role)
+        => Ok(await _roleService.GetUsersAsync(keyword, role));
+
+    [HttpPost("users")]
+    public async Task<IActionResult> CreateUser([FromBody] CreateRoleUserRequest request)
+    {
+        var user = new NguoiDung { UserName = request.Email.Trim(), Email = request.Email.Trim(), HoTen = request.HoTen.Trim(), SoDienThoai = request.SoDienThoai.Trim(), PhoneNumber = request.SoDienThoai.Trim(), EmailConfirmed = true };
+        var created = await _roleService.CreateUserAsync(user, request.Password, request.Role);
+        return Ok(created);
+    }
+
+    [HttpPut("users/{userId:int}/role")]
+    public async Task<IActionResult> AssignUserRole(int userId, [FromBody] AssignRoleRequest request)
+    {
+        if (!await _roleService.AssignUserRoleAsync(userId, request.Role)) return NotFound(new { message = "Không tìm thấy người dùng." });
+        return NoContent();
     }
 
     // GET: api/admin/roles/{id}
@@ -78,3 +98,6 @@ public class RolesController : ControllerBase
         return NoContent();
     }
 }
+
+public sealed record CreateRoleUserRequest(string HoTen, string Email, string SoDienThoai, string Password, string Role);
+public sealed record AssignRoleRequest(string Role);

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 const paths = {
   search: (<><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>),
+  eye: (<><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.6" /></>),
   heart: (<path d="M12 20.5C5 16 2.5 12.5 2.5 9A4.8 4.8 0 0 1 7.3 4.2c1.9 0 3.5 1 4.7 2.8 1.2-1.8 2.8-2.8 4.7-2.8A4.8 4.8 0 0 1 21.5 9c0 3.5-2.5 7-9.5 11.5Z" />),
   bell: (<><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z" /><path d="M10 20a2 2 0 0 0 4 0" /></>),
   chat: (<path d="M4 5h16v11H9l-5 4V5Z" />),
@@ -21,6 +22,12 @@ const paths = {
   grid: (<><rect x="4" y="4" width="7" height="7" rx="1" /><rect x="13" y="4" width="7" height="7" rx="1" /><rect x="4" y="13" width="7" height="7" rx="1" /><rect x="13" y="13" width="7" height="7" rx="1" /></>),
   flag: (<path d="M5 21V4h11l-1.5 4 1.5 4H5" />),
   send: (<path d="M4 12 20 4l-4 16-4-6-8-2Z" />),
+  download: (<><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 20h14" /></>),
+  refresh: (<><path d="M20 7v5h-5" /><path d="M4.5 9a8 8 0 0 1 13.6-3L20 7M4 17v-5h5" /><path d="M19.5 15a8 8 0 0 1-13.6 3L4 17" /></>),
+  clock: (<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>),
+  warning: (<><path d="m12 3 10 18H2L12 3Z" /><path d="M12 9v5M12 18h.01" /></>),
+  payments: (<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h3" /></>),
+  info: (<><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof paths;

@@ -2,11 +2,13 @@ using ChoDoCu.Application.Common.Mappings;
 using ChoDoCu.Application.Common.Models;
 using ChoDoCu.Application.Features.Post.DTOs;
 using ChoDoCu.Application.Features.Post.Interfaces;
+using ChoDoCu.Application.Features.Quota;
 using ChoDoCu.Domain.Entities;
 using ChoDoCu.Domain.Enums;
 using ChoDoCu.Domain.Exceptions;
 using ChoDoCu.Domain.Interfaces;
 using FluentValidation;
+using FluentValidation.Results;
 using ChoDoCu.Application.Common.Interfaces;
 using ChoDoCu.Application.Features.Notification.DTOs;
 
@@ -20,20 +22,20 @@ public class BaiDangService : IBaiDangService
     private readonly IValidator<TaoBaiDangRequest> _validator;
     private readonly IValidator<TuChoiBaiDangRequest> _tuChoiValidator;
     private readonly IThongBaoNotifier _thongBaoNotifier;
-    private readonly IFileStorage _fileStorage;
+    private readonly ILuotService _luotService;
  
     public BaiDangService(
         IUnitOfWork uow,
         IValidator<TaoBaiDangRequest> validator,
         IValidator<TuChoiBaiDangRequest> tuChoiValidator,
         IThongBaoNotifier thongBaoNotifier,
-        IFileStorage fileStorage)
+        ILuotService luotService)
     {
         _uow = uow;
         _validator = validator;
         _tuChoiValidator = tuChoiValidator;
         _thongBaoNotifier = thongBaoNotifier;
-        _fileStorage = fileStorage;
+        _luotService = luotService;
     }
 
     public async Task<BaiDangResponse> TaoAsync(int idNguoiDung, TaoBaiDangRequest request)
@@ -45,16 +47,17 @@ public class BaiDangService : IBaiDangService
         var sanPham = new SanPham
         {
             IdDanhMuc = request.IdDanhMuc,
-            IdHang = input.Hang?.Id,
-            IdDongSanPham = input.DongSanPham?.Id,
             TenSanPham = input.TieuDe,
             GiaTien = request.Gia,
             MoTa = string.Empty,
-            SanPhamThuocTinhs = input.GiaTriTheoThuocTinh.Select(x => new SanPhamThuocTinh
-            {
-                IdThuocTinh = x.Key,
-                GiaTri = x.Value
-            }).ToList()
+            SanPhamThuocTinhs = input.GiaTriTheoThuocTinh
+                .Where(x => !string.IsNullOrWhiteSpace(x.Value))
+                .Select(x => new SanPhamThuocTinh
+                {
+                    IdThuocTinh = x.Key,
+                    GiaTri = x.Value.Trim()
+                })
+                .ToList()
         };
 
         var baiDang = new BaiDang
@@ -92,8 +95,7 @@ public class BaiDangService : IBaiDangService
 
         await _uow.ExecuteInTransactionAsync(async () =>
         {
-            if (!await _uow.NguoiDungs.TryTruLuotDangAsync(idNguoiDung))
-                throw new DomainException("Bạn đã hết lượt đăng tin. Vui lòng mua gói dịch vụ.");
+            baiDang.IdMuaDichVuLuotDang = await _luotService.TruLuotDangAsync(idNguoiDung);
 
             await _uow.BaiDangs.AddWithGeneratedMaTinAsync(baiDang);
             return true;
@@ -120,7 +122,7 @@ public class BaiDangService : IBaiDangService
                 !string.Equals(baiDang.TieuDe, input.TieuDe, StringComparison.Ordinal)
                 || baiDang.Gia != request.Gia
                 || baiDang.IdDanhMuc != request.IdDanhMuc
-                || ThuocTinhsDaThayDoi(baiDang, input.GiaTriTheoThuocTinh)
+                || ThuocTinhsDaThayDoi(baiDang.SanPham, input.GiaTriTheoThuocTinh)
                 || HinhAnhsDaThayDoi(baiDang, request.DanhSachHinhAnh);
 
             baiDang.TieuDe = input.TieuDe;
@@ -143,16 +145,17 @@ public class BaiDangService : IBaiDangService
             baiDang.NgayCapNhat = DateTime.Now;
 
             baiDang.SanPham.IdDanhMuc = request.IdDanhMuc;
-            baiDang.SanPham.IdHang = input.Hang?.Id;
-            baiDang.SanPham.IdDongSanPham = input.DongSanPham?.Id;
             baiDang.SanPham.TenSanPham = input.TieuDe;
             baiDang.SanPham.GiaTien = request.Gia;
-
             CapNhatThuocTinhs(baiDang.SanPham, input.GiaTriTheoThuocTinh);
+
             CapNhatHinhAnhs(baiDang, request.DanhSachHinhAnh);
 
             if (coThayDoiCanDuyetLai)
             {
+                if (baiDang.TrangThai == TrangThaiBaiDang.BiTuChoi)
+                    baiDang.IdMuaDichVuLuotDang = await _luotService.TruLuotDangAsync(idNguoiDung);
+
                 baiDang.TrangThai = TrangThaiBaiDang.ChoDuyet;
                 baiDang.LyDoTuChoi = null;
             }
@@ -218,42 +221,9 @@ public class BaiDangService : IBaiDangService
             throw new DomainException("Vui lòng nhập đầy đủ các thuộc tính bắt buộc của danh mục.");
         }
 
-        var thuocTinhHang = thuocTinhsDanhMuc.FirstOrDefault(x =>
-            string.Equals(x.TenThuocTinh, "Hãng xe", StringComparison.OrdinalIgnoreCase));
-        var thuocTinhDong = thuocTinhsDanhMuc.FirstOrDefault(x =>
-            string.Equals(x.TenThuocTinh, "Dòng xe", StringComparison.OrdinalIgnoreCase)
-            || (thuocTinhHang is not null && x.IdThuocTinhCha == thuocTinhHang.Id));
-
-        Hang? hang = null;
-        if (thuocTinhHang is not null && giaTriTheoThuocTinh.TryGetValue(thuocTinhHang.Id, out var giaTriHang))
-        {
-            if (!int.TryParse(giaTriHang, out var idHang))
-                throw new DomainException("Giá trị hãng xe không hợp lệ.");
-
-            hang = (await _uow.DanhMucs.GetHangsDanhMucAsync(request.IdDanhMuc))
-                .FirstOrDefault(x => x.Id == idHang)
-                ?? throw new DomainException("Hãng xe không thuộc danh mục đã chọn.");
-        }
-
-        DongSanPham? dongSanPham = null;
-        if (thuocTinhDong is not null && giaTriTheoThuocTinh.TryGetValue(thuocTinhDong.Id, out var giaTriDong))
-        {
-            if (hang is null)
-                throw new DomainException("Cần chọn hãng xe trước khi chọn dòng xe.");
-            if (!int.TryParse(giaTriDong, out var idDongSanPham))
-                throw new DomainException("Giá trị dòng xe không hợp lệ.");
-
-            dongSanPham = (await _uow.DanhMucs.GetDongSanPhamsDanhMucAsync(request.IdDanhMuc, hang.Id))
-                .FirstOrDefault(x => x.Id == idDongSanPham)
-                ?? throw new DomainException("Dòng xe không thuộc hãng xe đã chọn.");
-        }
-
         foreach (var (idThuocTinh, giaTri) in giaTriTheoThuocTinh)
         {
             var thuocTinh = thuocTinhTheoId[idThuocTinh];
-            if (thuocTinh.Id == thuocTinhHang?.Id || thuocTinh.Id == thuocTinhDong?.Id)
-                continue;
-
             if (thuocTinh.DanhSachGiaTriLuaChon.Count > 0
                 && !thuocTinh.DanhSachGiaTriLuaChon.Contains(giaTri, StringComparer.OrdinalIgnoreCase))
             {
@@ -264,17 +234,10 @@ public class BaiDangService : IBaiDangService
         var tieuDe = request.TieuDe?.Trim();
         if (string.IsNullOrWhiteSpace(tieuDe))
         {
-            var thuocTinhNam = thuocTinhsDanhMuc.FirstOrDefault(x =>
-                string.Equals(x.TenThuocTinh, "Năm sản xuất", StringComparison.OrdinalIgnoreCase));
-            if (hang is null || dongSanPham is null || thuocTinhNam is null
-                || !giaTriTheoThuocTinh.TryGetValue(thuocTinhNam.Id, out var namSanXuat))
+            throw new ValidationException(new[]
             {
-                throw new DomainException("Cần có thuộc tính hãng xe, dòng xe và năm sản xuất để tự tạo tiêu đề.");
-            }
-
-            tieuDe = $"{hang.TenHang} {dongSanPham.TenDongSanPham} {namSanXuat}".Trim();
-            if (tieuDe.Length > 70)
-                throw new DomainException("Tiêu đề tự tạo vượt quá 70 ký tự.");
+                new ValidationFailure(nameof(TaoBaiDangRequest.TieuDe), "Vui lòng nhập tiêu đề tin đăng.")
+            });
         }
 
         PhuongXa? phuongXa = null;
@@ -289,8 +252,6 @@ public class BaiDangService : IBaiDangService
         return new BaiDangInput(
             thanhPho,
             phuongXa,
-            hang,
-            dongSanPham,
             tieuDe,
             request.DiaChiChiTiet?.Trim() ?? string.Empty,
             giaTriTheoThuocTinh);
@@ -330,44 +291,20 @@ public class BaiDangService : IBaiDangService
         int idNguoiDung,
         bool chiChoHuyTinChoDuyet)
     {
-        var duongDans = await _uow.ExecuteInTransactionAsync(async () =>
+        await _uow.ExecuteInTransactionAsync(async () =>
         {
             var baiDang = await GetBaiDangCuaNguoiDungAsync(id, idNguoiDung);
             if (chiChoHuyTinChoDuyet && baiDang.TrangThai != TrangThaiBaiDang.ChoDuyet)
                 throw new DomainException("Chỉ hủy đăng được tin đang chờ duyệt.");
 
-            if (chiChoHuyTinChoDuyet && await _uow.NguoiDungs.CongLuotDangAsync(idNguoiDung) != 1)
-                throw new NotFoundException(nameof(NguoiDung), idNguoiDung);
+            if (chiChoHuyTinChoDuyet)
+                await _luotService.HoanLuotDangAsync(idNguoiDung, baiDang.IdMuaDichVuLuotDang);
 
-            var paths = baiDang.HinhAnhBaiDangs.Select(h => h.DuongDan)
-                .Concat(baiDang.AnhSanPhams.Select(a => a.Url))
-                .Where(path => !string.IsNullOrWhiteSpace(path))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-
-            var sanPhamConDuocDung = await _uow.BaiDangs.IsSanPhamUsedByOtherBaiDangAsync(
-                baiDang.IdSanPham,
-                baiDang.Id);
-            _uow.BaiDangs.RemoveWithSanPham(baiDang, xoaSanPham: !sanPhamConDuocDung);
+            baiDang.DaXoa = true;
+            baiDang.NgayXoa = DateTime.Now;
             await _uow.SaveChangesAsync();
-            return paths;
+            return true;
         });
-
-        var duongDansConSuDung = await _uow.BaiDangs.GetDuongDanDangSuDungAsync(duongDans);
-        var duongDanConSuDungSet = duongDansConSuDung.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var duongDan in duongDans.Where(path => !duongDanConSuDungSet.Contains(path)))
-            await _fileStorage.DeleteAsync(duongDan);
-    }
-
-    private static bool ThuocTinhsDaThayDoi(
-        BaiDang baiDang,
-        IReadOnlyDictionary<int, string> thuocTinhsMoi)
-    {
-        var thuocTinhsCu = baiDang.SanPham.SanPhamThuocTinhs
-            .ToDictionary(x => x.IdThuocTinh, x => x.GiaTri);
-        return thuocTinhsCu.Count != thuocTinhsMoi.Count
-            || thuocTinhsCu.Any(x => !thuocTinhsMoi.TryGetValue(x.Key, out var value)
-                || !string.Equals(x.Value, value, StringComparison.Ordinal));
     }
 
     private static bool HinhAnhsDaThayDoi(
@@ -381,33 +318,6 @@ public class BaiDangService : IBaiDangService
                 !string.Equals(old.DuongDan, hinhAnhsMoi[index].DuongDan, StringComparison.Ordinal)
                 || old.LaVideo != hinhAnhsMoi[index].LaVideo
                 || old.LaAnhBia != hinhAnhsMoi[index].LaAnhBia).Any();
-    }
-
-    private static void CapNhatThuocTinhs(
-        SanPham sanPham,
-        IReadOnlyDictionary<int, string> thuocTinhsMoi)
-    {
-        var thuocTinhsCu = sanPham.SanPhamThuocTinhs.ToDictionary(x => x.IdThuocTinh);
-        foreach (var thuocTinhCu in sanPham.SanPhamThuocTinhs.ToList())
-        {
-            if (thuocTinhsMoi.TryGetValue(thuocTinhCu.IdThuocTinh, out var giaTriMoi))
-                thuocTinhCu.GiaTri = giaTriMoi;
-            else
-                sanPham.SanPhamThuocTinhs.Remove(thuocTinhCu);
-        }
-
-        foreach (var (idThuocTinh, giaTri) in thuocTinhsMoi)
-        {
-            if (!thuocTinhsCu.ContainsKey(idThuocTinh))
-            {
-                sanPham.SanPhamThuocTinhs.Add(new SanPhamThuocTinh
-                {
-                    IdSanPham = sanPham.Id,
-                    IdThuocTinh = idThuocTinh,
-                    GiaTri = giaTri
-                });
-            }
-        }
     }
 
     private static void CapNhatHinhAnhs(
@@ -442,11 +352,59 @@ public class BaiDangService : IBaiDangService
         }
     }
 
+    private static bool ThuocTinhsDaThayDoi(
+        SanPham sanPham,
+        IReadOnlyDictionary<int, string> moi)
+    {
+        var thuocTinhsMoi = moi
+            .Where(x => !string.IsNullOrWhiteSpace(x.Value))
+            .ToDictionary(x => x.Key, x => x.Value.Trim());
+        var thuocTinhsCu = sanPham.SanPhamThuocTinhs
+            .ToDictionary(x => x.IdThuocTinh, x => x.GiaTri);
+
+        return thuocTinhsCu.Count != thuocTinhsMoi.Count
+            || thuocTinhsMoi.Any(x => !thuocTinhsCu.TryGetValue(x.Key, out var giaTriCu)
+                || !string.Equals(giaTriCu, x.Value, StringComparison.Ordinal));
+    }
+
+    private static void CapNhatThuocTinhs(
+        SanPham sanPham,
+        IReadOnlyDictionary<int, string> moi)
+    {
+        var thuocTinhsMoi = moi
+            .Where(x => !string.IsNullOrWhiteSpace(x.Value))
+            .ToDictionary(x => x.Key, x => x.Value.Trim());
+
+        foreach (var thuocTinhCu in sanPham.SanPhamThuocTinhs
+            .Where(x => !thuocTinhsMoi.ContainsKey(x.IdThuocTinh))
+            .ToList())
+        {
+            sanPham.SanPhamThuocTinhs.Remove(thuocTinhCu);
+        }
+
+        var thuocTinhsHienTai = sanPham.SanPhamThuocTinhs
+            .ToDictionary(x => x.IdThuocTinh);
+        foreach (var (idThuocTinh, giaTri) in thuocTinhsMoi)
+        {
+            if (thuocTinhsHienTai.TryGetValue(idThuocTinh, out var thuocTinh))
+            {
+                if (!string.Equals(thuocTinh.GiaTri, giaTri, StringComparison.Ordinal))
+                    thuocTinh.GiaTri = giaTri;
+            }
+            else
+            {
+                sanPham.SanPhamThuocTinhs.Add(new SanPhamThuocTinh
+                {
+                    IdThuocTinh = idThuocTinh,
+                    GiaTri = giaTri
+                });
+            }
+        }
+    }
+
     private sealed record BaiDangInput(
         ThanhPho ThanhPho,
         PhuongXa? PhuongXa,
-        Hang? Hang,
-        DongSanPham? DongSanPham,
         string TieuDe,
         string DiaChiChiTiet,
         IReadOnlyDictionary<int, string> GiaTriTheoThuocTinh);
@@ -481,7 +439,16 @@ public class BaiDangService : IBaiDangService
             b.ChoPhepChat,
             b.LyDoTuChoi,
             b.LuotXem,
-            b.YeuThichs.Count))
+            b.YeuThichs.Count,
+            b.NgayHetHan,
+            b.NgayHetHan.HasValue && b.NgayHetHan.Value <= DateTime.Now,
+            b.IdDanhMuc,
+            b.IdThanhPho,
+            b.IdPhuongXa,
+            b.NgayDayTin,
+            b.NguoiDung.MuaDichVus.Any(m =>
+                m.TrangThai == TrangThaiThanhToan.ThanhCong
+                && m.NgayHetHan > DateTime.Now)))
             ?? throw new NotFoundException(nameof(BaiDang), id);
 
         // Bài chưa duyệt / bị từ chối chỉ chủ bài hoặc Admin được xem
@@ -497,13 +464,7 @@ public class BaiDangService : IBaiDangService
         var anhBia = hinhAnhs.FirstOrDefault(h => h.LaAnhBia)?.DuongDan
             ?? hinhAnhs.FirstOrDefault()?.DuongDan
             ?? anhSanPhams.FirstOrDefault()?.Url;
-        var thuocTinhs = await _uow.BaiDangs.GetThuocTinhChiTietAsync(
-            id,
-            t => new BaiDangThuocTinhProjection(
-                t.ThuocTinh.TenThuocTinh,
-                t.GiaTri,
-                t.ThuocTinh.DanhSachGiaTriLuaChon));
-
+        var thuocTinhs = await _uow.BaiDangs.GetThuocTinhSanPhamAsync(id);
         if (idNguoiXem != baiDang.IdNguoiDung)
             await _uow.BaiDangs.TangLuotXemAsync(id);
 
@@ -535,11 +496,20 @@ public class BaiDangService : IBaiDangService
             baiDang.LuotLuu,
             0,
             new NguoiBanResponse(baiDang.IdNguoiDung, baiDang.TenNguoiDang, baiDang.AnhNguoiDang),
-            thuocTinhs.Select(t => new BaiDangThuocTinhResponse(
-                t.TenThuocTinh,
-                t.DanhSachGiaTriLuaChon.FirstOrDefault(value =>
-                    string.Equals(value, t.GiaTri, StringComparison.OrdinalIgnoreCase))
-                    ?? t.GiaTri ?? string.Empty)).ToList());
+            hinhAnhs.Select(h => new BaiDangMediaResponse(h.DuongDan, h.LaVideo))
+                .Concat(anhSanPhams.Select(a => new BaiDangMediaResponse(a.Url, false)))
+                .ToList(),
+            baiDang.NgayHetHan,
+            baiDang.DaHetHan,
+            baiDang.IdDanhMuc,
+            baiDang.IdThanhPho,
+            baiDang.IdPhuongXa,
+            baiDang.NgayDayTin,
+            baiDang.LaTinUuTien,
+            ThuocTinhs: thuocTinhs.Select(x => new BaiDangThuocTinhResponse(
+                x.IdThuocTinh,
+                x.ThuocTinh.TenThuocTinh,
+                x.GiaTri)).ToList());
     }
 
     public async Task<PagedResult<BaiDangResponse>> TimKiemAsync(
@@ -553,6 +523,8 @@ public class BaiDangService : IBaiDangService
         int page,
         int pageSize)
     {
+        if (giaTu < 0 || giaDen < 0)
+            throw new DomainException("Giá không được là số âm.");
         if (giaTu.HasValue && giaDen.HasValue && giaTu.Value > giaDen.Value)
             throw new DomainException("Giá từ không được lớn hơn giá đến.");
 
@@ -574,7 +546,11 @@ public class BaiDangService : IBaiDangService
             sapXepHopLe,
             page,
             pageSize);
-        return new PagedResult<BaiDangResponse>(items.Select(x => x.ToResponse()).ToList(), total, page, pageSize);
+        return new PagedResult<BaiDangResponse>(
+            items.Select(x => x.BaiDang.ToResponse(x.LaTinUuTien)).ToList(),
+            total,
+            page,
+            pageSize);
     }
 
     public async Task<PagedResult<BaiDangCuaToiResponse>> DanhSachCuaToiAsync(
@@ -664,6 +640,60 @@ public class BaiDangService : IBaiDangService
         return new PagedResult<BaiDangChoDuyetResponse>(items, total, page, pageSize);
     }
 
+    public async Task<PagedResult<BaiDangQuanTriResponse>> DanhSachQuanTriAsync(
+        TrangThaiBaiDang? trangThai,
+        string? keyword,
+        int? idDanhMuc,
+        int page,
+        int pageSize)
+    {
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, 50);
+
+        var (items, total) = await _uow.BaiDangs.DanhSachQuanTriAsync(
+            trangThai,
+            keyword,
+            idDanhMuc,
+            page,
+            pageSize,
+            b => new BaiDangQuanTriResponse(
+                b.Id,
+                b.MaTin,
+                b.TieuDe,
+                b.Gia,
+                b.CoThuongLuong,
+                b.HinhAnhBaiDangs.Where(h => h.LaAnhBia).OrderBy(h => h.ThuTu)
+                    .Select(h => h.DuongDan).FirstOrDefault()
+                    ?? b.HinhAnhBaiDangs.OrderBy(h => h.ThuTu).Select(h => h.DuongDan).FirstOrDefault()
+                    ?? b.AnhSanPhams.Select(a => a.Url).FirstOrDefault(),
+                b.DanhMuc.DanhMucCha == null
+                    ? b.DanhMuc.TenDanhMuc
+                    : b.DanhMuc.DanhMucCha.TenDanhMuc + " > " + b.DanhMuc.TenDanhMuc,
+                new NguoiDangQuanTriResponse(b.IdNguoiDung, b.NguoiDung.HoTen, b.NguoiDung.SoDienThoai),
+                b.NgayDang,
+                b.PhuongXa == null
+                    ? b.ThanhPho.TenThanhPho
+                    : b.PhuongXa.TenPhuongXa + ", " + b.ThanhPho.TenThanhPho,
+                b.TrangThai.ToString(),
+                b.LyDoTuChoi));
+
+        return new PagedResult<BaiDangQuanTriResponse>(items, total, page, pageSize);
+    }
+
+    public async Task<ThongKeBaiDangQuanTriResponse> ThongKeQuanTriAsync()
+    {
+        var (byStatus, todayCount) = await _uow.BaiDangs.ThongKeQuanTriAsync(DateTime.Today);
+
+        return new ThongKeBaiDangQuanTriResponse(
+            byStatus.Values.Sum(),
+            byStatus.GetValueOrDefault(TrangThaiBaiDang.ChoDuyet),
+            byStatus.GetValueOrDefault(TrangThaiBaiDang.DaDuyet),
+            byStatus.GetValueOrDefault(TrangThaiBaiDang.BiTuChoi),
+            byStatus.GetValueOrDefault(TrangThaiBaiDang.DaAn),
+            byStatus.GetValueOrDefault(TrangThaiBaiDang.DaBan),
+            todayCount);
+    }
+
     public async Task<ThongKeBaiDangResponse> ThongKeCuaToiAsync(int idNguoiDung)
     {
         var counts = await _uow.BaiDangs.ThongKeCuaToiAsync(idNguoiDung);
@@ -689,8 +719,7 @@ public class BaiDangService : IBaiDangService
                 throw new DomainException("Chỉ đẩy tin đã duyệt và chưa hết hạn.");
             }
 
-            if (!await _uow.NguoiDungs.TryTruLuotDayAsync(idNguoiDung))
-                throw new DomainException("Bạn đã hết lượt đẩy tin.");
+            await _luotService.TruLuotDayAsync(idNguoiDung);
 
             if (!await _uow.BaiDangs.TryDayTinAsync(id, idNguoiDung, now))
                 throw new DomainException("Chỉ đẩy tin đã duyệt và chưa hết hạn.");
@@ -708,8 +737,7 @@ public class BaiDangService : IBaiDangService
                 throw new DomainException("Chỉ gia hạn được tin đã duyệt hoặc đang ẩn.");
 
             var now = DateTime.Now;
-            if (!await _uow.NguoiDungs.TryTruLuotDangAsync(idNguoiDung))
-                throw new DomainException("Bạn đã hết lượt đăng tin. Vui lòng mua gói dịch vụ.");
+            await _luotService.TruLuotDangAsync(idNguoiDung);
 
             if (!await _uow.BaiDangs.GiaHanAsync(id, idNguoiDung, now, SoNgayHienThi))
                 throw new DomainException("Chỉ gia hạn được tin đã duyệt hoặc đang ẩn.");
@@ -764,8 +792,9 @@ public async Task TuChoiAsync(int id, string? lyDo)
 
         baiDang.TuChoi(lyDo!.Trim());
 
-        if (await _uow.NguoiDungs.CongLuotDangAsync(baiDang.IdNguoiDung) != 1)
-            throw new NotFoundException(nameof(NguoiDung), baiDang.IdNguoiDung);
+        await _luotService.HoanLuotDangAsync(
+            baiDang.IdNguoiDung,
+            baiDang.IdMuaDichVuLuotDang);
 
         var thongBao = new ThongBao
         {
@@ -786,6 +815,44 @@ public async Task TuChoiAsync(int id, string? lyDo)
     });
 
     await _thongBaoNotifier.GuiThongBaoMoiAsync(idNguoiDung, response);
+}
+
+public async Task CapNhatTrangThaiQuanTriAsync(int id, TrangThaiBaiDang trangThai, string? lyDo)
+{
+    if (!Enum.IsDefined(trangThai))
+        throw new DomainException("Trạng thái bài đăng không hợp lệ.");
+
+    var baiDang = await _uow.BaiDangs.GetByIdAsync(id)
+        ?? throw new NotFoundException(nameof(BaiDang), id);
+    if (baiDang.TrangThai == trangThai) return;
+
+    if (baiDang.TrangThai == TrangThaiBaiDang.BiTuChoi)
+        throw new DomainException("Bài đăng đã bị từ chối nên không thể thay đổi trạng thái.");
+
+    if (baiDang.TrangThai == TrangThaiBaiDang.DaDuyet && trangThai == TrangThaiBaiDang.BiTuChoi)
+        throw new DomainException("Bài đăng đã được duyệt nên không thể chuyển sang trạng thái bị từ chối.");
+
+    if (trangThai == TrangThaiBaiDang.DaDuyet && baiDang.TrangThai == TrangThaiBaiDang.ChoDuyet)
+    {
+        await DuyetAsync(id);
+        return;
+    }
+    if (trangThai == TrangThaiBaiDang.BiTuChoi && baiDang.TrangThai == TrangThaiBaiDang.ChoDuyet)
+    {
+        await TuChoiAsync(id, lyDo);
+        return;
+    }
+    if (trangThai == TrangThaiBaiDang.BiTuChoi)
+        await _tuChoiValidator.ValidateAndThrowAsync(new TuChoiBaiDangRequest(lyDo));
+    if (trangThai == TrangThaiBaiDang.DaBan
+        && baiDang.TrangThai is not (TrangThaiBaiDang.DaDuyet or TrangThaiBaiDang.DaAn))
+        throw new DomainException("Chỉ bài đã duyệt hoặc đang ẩn mới có thể chuyển sang đã bán.");
+
+    baiDang.TrangThai = trangThai;
+    baiDang.LyDoTuChoi = trangThai == TrangThaiBaiDang.BiTuChoi ? lyDo!.Trim() : null;
+    if (trangThai == TrangThaiBaiDang.DaDuyet)
+        baiDang.NgayHetHan ??= DateTime.Now.AddDays(SoNgayHienThi);
+    await _uow.SaveChangesAsync();
 }
 
 }

@@ -15,9 +15,13 @@ const SEGMENTS: Record<string, Segment> = {
   "tim-kiem": { label: "Tìm kiếm", to: "/tim-kiem" },
   "bai-dang": { label: "Tin đăng", to: "/tim-kiem" },
   "dich-vu": { label: "Dịch vụ đẩy tin", to: "/dich-vu" },
+  "thanh-toan": { label: "Chi tiết thanh toán" },
+  payment: { label: "Thanh toán" },
+  result: { label: "Kết quả giao dịch" },
   "dang-nhap": { label: "Đăng nhập", to: "/dang-nhap" },
   "dang-ky": { label: "Đăng ký", to: "/dang-ky" },
-  "dang-bai": { label: "Đăng tin", to: "/dang-bai" },
+  "dang-tin": { label: "Đăng tin", to: "/dang-tin" },
+  "dang-bai": { label: "Đăng tin", to: "/dang-tin" },
   "yeu-thich": { label: "Tin đã lưu", to: "/yeu-thich" },
   "thong-bao": { label: "Thông báo" },
   "tin-nhan": { label: "Tin nhắn", to: "/tin-nhan" },
@@ -31,6 +35,7 @@ const SEGMENTS: Record<string, Segment> = {
 /** Thanh đường dẫn dưới header, dựng từ URL hiện tại. Trang chủ không hiện. */
 export default function Breadcrumbs() {
   const { pathname } = useLocation();
+  if (/^\/bai-dang\/\d+$/.test(pathname)) return null;
   const parts = pathname.split("/").filter(Boolean);
   if (parts.length === 0) return null;
 

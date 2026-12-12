@@ -2,38 +2,77 @@ import { Link } from "react-router-dom";
 import type { DanhMuc } from "../../types";
 import MaterialIcon from "../common/MaterialIcon";
 
-const strip = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").toLowerCase();
+const strip = (s: string) =>
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").toLowerCase();
 
-const ICONS: [RegExp, string][] = [
-  [/dien thoai|phone/, "phone_iphone"],
-  [/laptop|may tinh|vi tinh/, "laptop_mac"],
-  [/xe|oto|o to/, "two_wheeler"],
-  [/gia dung|bep|tu lanh/, "kitchen"],
-  [/noi that|ban ghe|giuong/, "chair"],
-  [/thoi trang|quan ao|vintage|giay/, "checkroom"],
-  [/dien tu|may anh|am thanh|tai nghe/, "devices"],
-  [/sach|van phong/, "menu_book"],
-  [/the thao|giai tri/, "sports_soccer"],
+const unsplash = (id: string) => `https://images.unsplash.com/photo-${id}?w=480&q=70&auto=format&fit=crop`;
+
+/** Ảnh nền + icon theo tên danh mục (thứ tự quan trọng: khớp cụ thể trước, chung sau). */
+const THEMES: [RegExp, string, string][] = [
+  [/am thanh|tai nghe|loa/, "headphones", unsplash("1505740420928-5e560c06d30e")],
+  [/laptop|may tinh|vi tinh/, "laptop_mac", unsplash("1496181133206-80ce9b88a853")],
+  [/may anh|camera/, "photo_camera", unsplash("1526170375885-4d8ecf77b99f")],
+  [/dien thoai|dien tu|phone|may tinh bang/, "smartphone", unsplash("1511707171634-5f897ff02aa9")],
+  [/xe|oto|o to/, "two_wheeler", unsplash("1558981403-c5f9899a28bc")],
+  [/noi that|ban ghe|giuong|sofa/, "chair", unsplash("1555041469-a586c61ea9bc")],
+  [/gia dung|bep|tu lanh/, "kitchen", unsplash("1556911220-bff31c812dba")],
+  [/thoi trang|quan ao|vintage|giay|dong ho/, "checkroom", unsplash("1489987707025-afc232f7ea0f")],
+  [/sach|van phong/, "menu_book", unsplash("1495446815901-a7297e633e8d")],
+  [/thu cung|cho|meo/, "pets", unsplash("1583337130417-3346a1be7dee")],
+  [/the thao|giai tri/, "sports_soccer", unsplash("1461896836934-ffe607ba8211")],
 ];
-const iconFor = (name: string) => ICONS.find(([re]) => re.test(strip(name)))?.[1] ?? "category";
 
-/** Lưới danh mục gốc (tối đa 6) có icon theo tên. */
+function themeFor(c: DanhMuc): { icon: string; image: string | null } {
+  const hit = THEMES.find(([re]) => re.test(strip(c.tenDanhMuc)));
+  // Ảnh do quản trị viên đặt được ưu tiên (bỏ qua ảnh ngẫu nhiên picsum trong dữ liệu mẫu).
+  const own = c.anhDanhMuc && !/picsum\.photos/.test(c.anhDanhMuc) ? c.anhDanhMuc : null;
+  return { icon: hit?.[1] ?? "category", image: own ?? hit?.[2] ?? null };
+}
+
+/** Lưới danh mục gốc (tối đa 6): thẻ có ảnh nền nhỏ, lớp phủ tối, icon và số danh mục con. */
 export default function CategoryGrid({ categories }: { categories: DanhMuc[] }) {
   return (
-    <div className="grid grid-cols-2 gap-space-md sm:grid-cols-3 lg:grid-cols-6">
-      {categories.slice(0, 6).map((c) => (
-        <Link
-          key={c.id}
-          to={`/tim-kiem?danhMuc=${c.id}`}
-          className="group flex flex-col items-center gap-space-sm rounded-xl bg-surface-container-lowest p-space-lg text-center no-underline shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
-        >
-          <span className="w-12 h-12 rounded-xl bg-primary-fixed/60 text-primary-container flex items-center justify-center transition-colors group-hover:bg-primary-container group-hover:text-on-primary">
-            <MaterialIcon name={iconFor(c.tenDanhMuc)} size={26} />
-          </span>
-          <span className="font-caption-bold text-caption-bold text-on-surface">{c.tenDanhMuc}</span>
-          {c.danhMucCons.length > 0 && <span className="font-caption text-caption text-on-surface-variant">{c.danhMucCons.length} danh mục con</span>}
-        </Link>
-      ))}
-    </div>
+    <ul className="cat-tiles">
+      {categories.slice(0, 6).map((c) => {
+        const t = themeFor(c);
+        return (
+          <li key={c.id}>
+            <Link
+              to={`/tim-kiem?danhMuc=${c.id}`}
+              className="cat-tile"
+            >
+              {t.image && (
+                <img
+                  src={t.image}
+                  alt=""
+                  loading="lazy"
+                  onError={(e) => (e.currentTarget.style.display = "none")}
+                />
+              )}
+              <span
+                className="cat-tile-shade"
+                aria-hidden="true"
+              />
+              <span className="cat-tile-icon">
+                <MaterialIcon
+                  name={t.icon}
+                  size={20}
+                />
+              </span>
+              <span className="cat-tile-text">
+                <strong>{c.tenDanhMuc}</strong>
+                <small>
+                  {c.danhMucCons.length > 0 ? `${c.danhMucCons.length} danh mục con` : "Xem tin đăng"}
+                  <MaterialIcon
+                    name="arrow_forward"
+                    size={14}
+                  />
+                </small>
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

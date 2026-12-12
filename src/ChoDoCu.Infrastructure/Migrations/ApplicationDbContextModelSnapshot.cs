@@ -69,6 +69,10 @@ namespace ChoDoCu.Infrastructure.Migrations
                         .HasColumnType("bit")
                         .HasColumnName("coThuongLuong");
 
+                    b.Property<bool>("DaXoa")
+                        .HasColumnType("bit")
+                        .HasColumnName("daXoa");
+
                     b.Property<string>("DiaChi")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -97,6 +101,10 @@ namespace ChoDoCu.Infrastructure.Migrations
                     b.Property<int?>("IdDichVu")
                         .HasColumnType("int")
                         .HasColumnName("idDichVu");
+
+                    b.Property<int?>("IdMuaDichVuLuotDang")
+                        .HasColumnType("int")
+                        .HasColumnName("idMuaDichVuLuotDang");
 
                     b.Property<int>("IdNguoiDung")
                         .HasColumnType("int")
@@ -155,6 +163,10 @@ namespace ChoDoCu.Infrastructure.Migrations
                         .HasColumnType("datetime2")
                         .HasColumnName("ngayHetHan");
 
+                    b.Property<DateTime?>("NgayXoa")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("ngayXoa");
+
                     b.Property<string>("NoiDung")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)")
@@ -193,6 +205,8 @@ namespace ChoDoCu.Infrastructure.Migrations
                     b.HasIndex("IdDanhMuc");
 
                     b.HasIndex("IdDichVu");
+
+                    b.HasIndex("IdMuaDichVuLuotDang");
 
                     b.HasIndex("IdNguoiDung");
 
@@ -327,6 +341,23 @@ namespace ChoDoCu.Infrastructure.Migrations
                     b.ToTable("danhMuc", (string)null);
                 });
 
+            modelBuilder.Entity("ChoDoCu.Domain.Entities.DanhMucThuocTinh", b =>
+                {
+                    b.Property<int>("IdDanhMuc")
+                        .HasColumnType("int")
+                        .HasColumnName("idDanhMuc");
+
+                    b.Property<int>("IdThuocTinh")
+                        .HasColumnType("int")
+                        .HasColumnName("idThuocTinh");
+
+                    b.HasKey("IdDanhMuc", "IdThuocTinh");
+
+                    b.HasIndex("IdThuocTinh");
+
+                    b.ToTable("danhMucThuocTinh", (string)null);
+                });
+
             modelBuilder.Entity("ChoDoCu.Domain.Entities.DichVu", b =>
                 {
                     b.Property<int>("Id")
@@ -372,74 +403,6 @@ namespace ChoDoCu.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("dichVu", (string)null);
-                });
-
-            modelBuilder.Entity("ChoDoCu.Domain.Entities.DongCuThe", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasColumnName("idDongCuThe");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("IdDongSanPham")
-                        .HasColumnType("int")
-                        .HasColumnName("idDongSanPham");
-
-                    b.Property<string>("TenDongCuThe")
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)")
-                        .HasColumnName("tenDongCuThe");
-
-                    b.Property<string>("TrangThai")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)")
-                        .HasColumnName("trangThai");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("IdDongSanPham");
-
-                    b.ToTable("dongCuThe", (string)null);
-                });
-
-            modelBuilder.Entity("ChoDoCu.Domain.Entities.DongSanPham", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasColumnName("idDongSanPham");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<int>("IdDanhMuc")
-                        .HasColumnType("int")
-                        .HasColumnName("idDanhMuc");
-
-                    b.Property<int>("IdHang")
-                        .HasColumnType("int")
-                        .HasColumnName("idHang");
-
-                    b.Property<string>("TenDongSanPham")
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)")
-                        .HasColumnName("tenDongSanPham");
-
-                    b.Property<string>("TrangThai")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)")
-                        .HasColumnName("trangThai");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("IdDanhMuc");
-
-                    b.HasIndex("IdHang");
-
-                    b.ToTable("dongSanPham", (string)null);
                 });
 
             modelBuilder.Entity("ChoDoCu.Domain.Entities.Hang", b =>
@@ -583,6 +546,30 @@ namespace ChoDoCu.Infrastructure.Migrations
                         .HasColumnType("int")
                         .HasColumnName("idNguoiDung");
 
+                    b.Property<int>("LuotDang")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0)
+                        .HasColumnName("luotDang");
+
+                    b.Property<int>("LuotDangConLai")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0)
+                        .HasColumnName("luotDangConLai");
+
+                    b.Property<int>("LuotDay")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0)
+                        .HasColumnName("luotDay");
+
+                    b.Property<int>("LuotDayConLai")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0)
+                        .HasColumnName("luotDayConLai");
+
                     b.Property<DateTime?>("NgayHetHan")
                         .HasColumnType("datetime2")
                         .HasColumnName("ngayHetHan");
@@ -601,7 +588,7 @@ namespace ChoDoCu.Infrastructure.Migrations
 
                     b.HasIndex("IdDichVu");
 
-                    b.HasIndex("IdNguoiDung");
+                    b.HasIndex("IdNguoiDung", "TrangThai", "NgayHetHan");
 
                     b.ToTable("muaDichVu", (string)null);
                 });
@@ -682,6 +669,10 @@ namespace ChoDoCu.Infrastructure.Migrations
                     b.Property<int>("LuotDay")
                         .HasColumnType("int")
                         .HasColumnName("luotDay");
+
+                    b.Property<DateTime?>("NgayCapLuotMienPhi")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("ngayCapLuotMienPhi");
 
                     b.Property<DateTime>("NgaySinh")
                         .HasColumnType("datetime2")
@@ -849,14 +840,6 @@ namespace ChoDoCu.Infrastructure.Migrations
                         .HasColumnType("int")
                         .HasColumnName("idDanhMuc");
 
-                    b.Property<int?>("IdDongCuThe")
-                        .HasColumnType("int")
-                        .HasColumnName("idDongCuThe");
-
-                    b.Property<int?>("IdDongSanPham")
-                        .HasColumnType("int")
-                        .HasColumnName("idDongSanPham");
-
                     b.Property<int?>("IdHang")
                         .HasColumnType("int")
                         .HasColumnName("idHang");
@@ -876,10 +859,6 @@ namespace ChoDoCu.Infrastructure.Migrations
 
                     b.HasIndex("IdDanhMuc");
 
-                    b.HasIndex("IdDongCuThe");
-
-                    b.HasIndex("IdDongSanPham");
-
                     b.HasIndex("IdHang");
 
                     b.ToTable("sanPham", (string)null);
@@ -896,15 +875,16 @@ namespace ChoDoCu.Infrastructure.Migrations
                         .HasColumnName("idThuocTinh");
 
                     b.Property<string>("GiaTri")
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
                         .HasColumnName("giaTri");
 
                     b.HasKey("IdSanPham", "IdThuocTinh");
 
                     b.HasIndex("IdThuocTinh");
 
-                    b.ToTable("sanPham_thuocTinh", (string)null);
+                    b.ToTable("sanPhamThuocTinh", (string)null);
                 });
 
             modelBuilder.Entity("ChoDoCu.Domain.Entities.ThanhPho", b =>
@@ -1035,7 +1015,7 @@ namespace ChoDoCu.Infrastructure.Migrations
                     b.ToTable("thongBao", (string)null);
                 });
 
-            modelBuilder.Entity("ChoDoCu.Domain.Entities.ThuocTinhSanPham", b =>
+            modelBuilder.Entity("ChoDoCu.Domain.Entities.ThuocTinh", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -1056,10 +1036,6 @@ namespace ChoDoCu.Infrastructure.Migrations
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("danhSachGiaTriLuaChon")
                         .HasDefaultValueSql("'[]'");
-
-                    b.Property<int?>("IdDanhMuc")
-                        .HasColumnType("int")
-                        .HasColumnName("idDanhMuc");
 
                     b.Property<int?>("IdThuocTinhCha")
                         .HasColumnType("int")
@@ -1097,11 +1073,9 @@ namespace ChoDoCu.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("IdDanhMuc");
-
                     b.HasIndex("IdThuocTinhCha");
 
-                    b.ToTable("thuocTinhSanPham", (string)null);
+                    b.ToTable("thuocTinh", (string)null);
                 });
 
             modelBuilder.Entity("ChoDoCu.Domain.Entities.TinNhan", b =>
@@ -1354,6 +1328,11 @@ namespace ChoDoCu.Infrastructure.Migrations
                         .HasForeignKey("IdDichVu")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("ChoDoCu.Domain.Entities.MuaDichVu", "MuaDichVuLuotDang")
+                        .WithMany()
+                        .HasForeignKey("IdMuaDichVuLuotDang")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ChoDoCu.Domain.Entities.NguoiDung", "NguoiDung")
                         .WithMany("BaiDangs")
                         .HasForeignKey("IdNguoiDung")
@@ -1380,6 +1359,8 @@ namespace ChoDoCu.Infrastructure.Migrations
                     b.Navigation("DanhMuc");
 
                     b.Navigation("DichVu");
+
+                    b.Navigation("MuaDichVuLuotDang");
 
                     b.Navigation("NguoiDung");
 
@@ -1419,34 +1400,23 @@ namespace ChoDoCu.Infrastructure.Migrations
                     b.Navigation("DanhMucCha");
                 });
 
-            modelBuilder.Entity("ChoDoCu.Domain.Entities.DongCuThe", b =>
-                {
-                    b.HasOne("ChoDoCu.Domain.Entities.DongSanPham", "DongSanPham")
-                        .WithMany("DongCuThes")
-                        .HasForeignKey("IdDongSanPham")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("DongSanPham");
-                });
-
-            modelBuilder.Entity("ChoDoCu.Domain.Entities.DongSanPham", b =>
+            modelBuilder.Entity("ChoDoCu.Domain.Entities.DanhMucThuocTinh", b =>
                 {
                     b.HasOne("ChoDoCu.Domain.Entities.DanhMuc", "DanhMuc")
-                        .WithMany()
+                        .WithMany("ThuocTinhsDanhMuc")
                         .HasForeignKey("IdDanhMuc")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("ChoDoCu.Domain.Entities.Hang", "Hang")
-                        .WithMany("DongSanPhams")
-                        .HasForeignKey("IdHang")
+                    b.HasOne("ChoDoCu.Domain.Entities.ThuocTinh", "ThuocTinh")
+                        .WithMany("DanhMucThuocTinhs")
+                        .HasForeignKey("IdThuocTinh")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("DanhMuc");
 
-                    b.Navigation("Hang");
+                    b.Navigation("ThuocTinh");
                 });
 
             modelBuilder.Entity("ChoDoCu.Domain.Entities.HinhAnhBaiDang", b =>
@@ -1545,26 +1515,12 @@ namespace ChoDoCu.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("ChoDoCu.Domain.Entities.DongCuThe", "DongCuThe")
-                        .WithMany("SanPhams")
-                        .HasForeignKey("IdDongCuThe")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("ChoDoCu.Domain.Entities.DongSanPham", "DongSanPham")
-                        .WithMany("SanPhams")
-                        .HasForeignKey("IdDongSanPham")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("ChoDoCu.Domain.Entities.Hang", "Hang")
                         .WithMany("SanPhams")
                         .HasForeignKey("IdHang")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("DanhMuc");
-
-                    b.Navigation("DongCuThe");
-
-                    b.Navigation("DongSanPham");
 
                     b.Navigation("Hang");
                 });
@@ -1577,7 +1533,7 @@ namespace ChoDoCu.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("ChoDoCu.Domain.Entities.ThuocTinhSanPham", "ThuocTinh")
+                    b.HasOne("ChoDoCu.Domain.Entities.ThuocTinh", "ThuocTinh")
                         .WithMany("SanPhamThuocTinhs")
                         .HasForeignKey("IdThuocTinh")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -1618,19 +1574,12 @@ namespace ChoDoCu.Infrastructure.Migrations
                     b.Navigation("NguoiDung");
                 });
 
-            modelBuilder.Entity("ChoDoCu.Domain.Entities.ThuocTinhSanPham", b =>
+            modelBuilder.Entity("ChoDoCu.Domain.Entities.ThuocTinh", b =>
                 {
-                    b.HasOne("ChoDoCu.Domain.Entities.DanhMuc", "DanhMuc")
-                        .WithMany()
-                        .HasForeignKey("IdDanhMuc")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("ChoDoCu.Domain.Entities.ThuocTinhSanPham", "ThuocTinhCha")
+                    b.HasOne("ChoDoCu.Domain.Entities.ThuocTinh", "ThuocTinhCha")
                         .WithMany("ThuocTinhCons")
                         .HasForeignKey("IdThuocTinhCha")
                         .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("DanhMuc");
 
                     b.Navigation("ThuocTinhCha");
                 });
@@ -1738,24 +1687,12 @@ namespace ChoDoCu.Infrastructure.Migrations
                     b.Navigation("DanhMucCons");
 
                     b.Navigation("SanPhams");
-                });
 
-            modelBuilder.Entity("ChoDoCu.Domain.Entities.DongCuThe", b =>
-                {
-                    b.Navigation("SanPhams");
-                });
-
-            modelBuilder.Entity("ChoDoCu.Domain.Entities.DongSanPham", b =>
-                {
-                    b.Navigation("DongCuThes");
-
-                    b.Navigation("SanPhams");
+                    b.Navigation("ThuocTinhsDanhMuc");
                 });
 
             modelBuilder.Entity("ChoDoCu.Domain.Entities.Hang", b =>
                 {
-                    b.Navigation("DongSanPhams");
-
                     b.Navigation("SanPhams");
                 });
 
@@ -1797,8 +1734,10 @@ namespace ChoDoCu.Infrastructure.Migrations
                     b.Navigation("PhuongXas");
                 });
 
-            modelBuilder.Entity("ChoDoCu.Domain.Entities.ThuocTinhSanPham", b =>
+            modelBuilder.Entity("ChoDoCu.Domain.Entities.ThuocTinh", b =>
                 {
+                    b.Navigation("DanhMucThuocTinhs");
+
                     b.Navigation("SanPhamThuocTinhs");
 
                     b.Navigation("ThuocTinhCons");

@@ -371,3 +371,8 @@ dotnet test tests\ChoDoCu.IntegrationTests
 - Sau khi `git pull`: chạy `dotnet restore`, `dotnet build`, rồi chạy API để migration mới tự được áp dụng (Development).
 - Khi đổi entity: tạo migration, kiểm tra file migration sinh ra có đúng ý rồi mới commit.
 - Khi thêm endpoint cần phân quyền: thêm quyền vào `AppPermissions` (mục 7) thay vì viết cứng tên Role.
+
+
+Lệnh chạy ngrok test vnpay
+```powershell
+ngrok http http://localhost:5059
