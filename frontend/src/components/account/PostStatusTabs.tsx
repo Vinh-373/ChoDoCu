@@ -1,6 +1,6 @@
 import type { TrangThaiBaiDang } from "../../types";
 
-export type PostTabKey = "all" | TrangThaiBaiDang;
+export type PostTabKey = "all" | Exclude<TrangThaiBaiDang, "DaBan">;
 
 const TABS: { key: PostTabKey; label: string }[] = [
   { key: "all", label: "Tất cả" },
@@ -8,7 +8,7 @@ const TABS: { key: PostTabKey; label: string }[] = [
   { key: "ChoDuyet", label: "Chờ duyệt" },
   { key: "DaAn", label: "Đã ẩn" },
   { key: "BiTuChoi", label: "Bị từ chối" },
-  { key: "DaBan", label: "Đã bán" },
+  { key: "XoaBai", label: "Đã xóa" },
 ];
 
 interface Props {

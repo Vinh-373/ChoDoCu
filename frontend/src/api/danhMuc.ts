@@ -11,6 +11,13 @@ export const danhMucApi = {
   layThuocTinh: (id: number) =>
     client.get<DanhMucThuocTinh[]>(`/danh-muc/${id}/thuoc-tinh`).then((r) => r.data),
   layTatCaThuocTinh: () => client.get<DanhMucThuocTinh[]>("/danh-muc/thuoc-tinh").then((r) => r.data),
+  taoThuocTinh: (data: { tenThuocTinh: string; kieuDuLieu: "Text" | "So" | "LuaChon"; batBuoc: boolean; danhSachLuaChon?: string[] }) =>
+    client.post<DanhMucThuocTinh>("/danh-muc/thuoc-tinh", data).then((r) => r.data),
+  taiAnh: (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return client.post<{ imageUrl: string }>("/upload/image?type=categories", formData).then((r) => r.data.imageUrl);
+  },
   ganThuocTinh: (id: number, idsThuocTinh: number[]) =>
     client.put<DanhMucThuocTinh[]>(`/danh-muc/${id}/thuoc-tinh`, { idsThuocTinh }).then((r) => r.data),
   cay: () => client.get<DanhMuc[]>("/danh-muc").then((r) => r.data),

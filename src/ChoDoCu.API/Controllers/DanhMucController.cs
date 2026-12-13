@@ -47,6 +47,11 @@ public class DanhMucController : ControllerBase
         => Ok(await _service.GetAllThuocTinhAsync());
 
     [HasPermission(AppPermissions.DanhMucQuanLy)]
+    [HttpPost("thuoc-tinh")]
+    public async Task<IActionResult> TaoThuocTinh(TaoThuocTinhDanhMucRequest request)
+        => StatusCode(StatusCodes.Status201Created, await _service.TaoThuocTinhAsync(request));
+
+    [HasPermission(AppPermissions.DanhMucQuanLy)]
     [HttpPut("{id:int}/thuoc-tinh")]
     public async Task<IActionResult> GanThuocTinh(int id, GanThuocTinhDanhMucRequest request)
     {

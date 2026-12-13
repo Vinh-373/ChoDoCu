@@ -75,6 +75,7 @@ export default function AdminPostRow({ post, selected, busy, onToggle, onApprove
             Xem chi tiết
           </Link>
           {pending && (
+            <>
               <button
                 type="button"
                 disabled={busy}
@@ -84,6 +85,16 @@ export default function AdminPostRow({ post, selected, busy, onToggle, onApprove
                 <MaterialIcon name="check" size={16} />
                 Duyệt bài
               </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onReject(post)}
+                className="admin-post-action-approve inline-flex items-center justify-center gap-space-2xs rounded-lg bg-error px-space-sm py-space-xs font-caption-bold text-caption-bold text-on-error hover:opacity-90 disabled:opacity-50"
+              >
+                <MaterialIcon name="block" size={16} />
+                Từ chối
+              </button>
+            </>
           )}
         </div>
       </td>

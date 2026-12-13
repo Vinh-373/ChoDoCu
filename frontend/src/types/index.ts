@@ -88,7 +88,7 @@ export interface PagedResult<T> {
 }
 
 // ---- Bài đăng ----
-export type TrangThaiBaiDang = "ChoDuyet" | "DaDuyet" | "BiTuChoi" | "DaAn" | "DaBan";
+export type TrangThaiBaiDang = "ChoDuyet" | "DaDuyet" | "BiTuChoi" | "DaAn" | "DaBan" | "XoaBai";
 
 export interface BaiDangThuocTinh {
   idThuocTinh: number;

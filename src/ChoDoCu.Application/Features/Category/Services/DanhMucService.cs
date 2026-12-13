@@ -2,6 +2,7 @@ using ChoDoCu.Application.Features.Category.DTOs;
 using ChoDoCu.Application.Features.Category.Interfaces;
 using ChoDoCu.Domain.Entities;
 using ChoDoCu.Domain.Exceptions;
+using ChoDoCu.Domain.Enums;
 using ChoDoCu.Domain.Interfaces;
 using FluentValidation;
 
@@ -62,6 +63,39 @@ public class DanhMucService : IDanhMucService
         return attributes.Select(ToAttributeResponse).ToList();
     }
 
+    public async Task<ThuocTinhDanhMucResponse> TaoThuocTinhAsync(TaoThuocTinhDanhMucRequest request)
+    {
+        var ten = request.TenThuocTinh.Trim();
+        if (string.IsNullOrWhiteSpace(ten) || ten.Length > 255)
+            throw new DomainException("Tên thuộc tính phải có từ 1 đến 255 ký tự.");
+        if (!Enum.GetNames<KieuDuLieuThuocTinh>().Contains(request.KieuDuLieu, StringComparer.OrdinalIgnoreCase)
+            || !Enum.TryParse<KieuDuLieuThuocTinh>(request.KieuDuLieu, true, out var kieuDuLieu)
+            || !Enum.IsDefined(kieuDuLieu))
+            throw new DomainException("Kiểu dữ liệu thuộc tính không hợp lệ.");
+
+        var options = (request.DanhSachLuaChon ?? [])
+            .Where(option => !string.IsNullOrWhiteSpace(option))
+            .Select(option => option.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (kieuDuLieu == KieuDuLieuThuocTinh.LuaChon && options.Count == 0)
+            throw new DomainException("Thuộc tính dạng lựa chọn cần ít nhất một giá trị.");
+        if (kieuDuLieu != KieuDuLieuThuocTinh.LuaChon) options.Clear();
+
+        var thuocTinh = new Domain.Entities.ThuocTinh
+        {
+            TenThuocTinh = ten,
+            KieuDuLieu = kieuDuLieu,
+            BatBuoc = request.BatBuoc,
+            DanhSachGiaTriLuaChon = options,
+            ThuTu = (await _uow.DanhMucs.GetThuocTinhAsync()).Count + 1,
+            TrangThai = "HoatDong"
+        };
+        await _uow.DanhMucs.AddThuocTinhAsync(thuocTinh);
+        await _uow.SaveChangesAsync();
+        return ToAttributeResponse(thuocTinh);
+    }
+
     public async Task GanThuocTinhAsync(int idDanhMuc, IReadOnlyCollection<int> idsThuocTinh)
     {
         _ = await _uow.DanhMucs.GetByIdAsync(idDanhMuc)
@@ -90,8 +124,12 @@ public class DanhMucService : IDanhMucService
         if (request.IdsThuocTinh is not null) await ValidateAttributeIdsAsync(request.IdsThuocTinh);
 
         if (request.IdDanhMucCha.HasValue)
-            _ = await _uow.DanhMucs.GetByIdAsync(request.IdDanhMucCha.Value)
+        {
+            var parent = await _uow.DanhMucs.GetByIdAsync(request.IdDanhMucCha.Value)
                 ?? throw new NotFoundException(nameof(Domain.Entities.DanhMuc), request.IdDanhMucCha.Value);
+            if (parent.IdDanhMucCha.HasValue)
+                throw new DomainException("Chỉ có thể chọn danh mục chính làm danh mục cha.");
+        }
 
         var danhMuc = new Domain.Entities.DanhMuc
         {
@@ -121,6 +159,9 @@ public class DanhMucService : IDanhMucService
 
         var danhMuc = await _uow.DanhMucs.GetByIdAsync(id)
             ?? throw new NotFoundException(nameof(Domain.Entities.DanhMuc), id);
+
+        if (danhMuc.IdDanhMucCha is null && request.IdDanhMucCha.HasValue)
+            throw new DomainException("Danh mục chính không thể chuyển thành danh mục con.");
 
         if (!request.IdDanhMucCha.HasValue && request.IdsThuocTinh is { Count: > 0 })
             throw new DomainException("Danh mục chính không được gán thuộc tính.");

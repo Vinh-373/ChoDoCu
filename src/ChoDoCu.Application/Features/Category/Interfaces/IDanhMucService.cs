@@ -11,6 +11,7 @@ public interface IDanhMucService
     Task<int> GetSoDanhMucChinhAsync();
     Task<List<ThuocTinhDanhMucResponse>> GetThuocTinhDanhMucAsync(int idDanhMuc, int? idHang);
     Task<List<ThuocTinhDanhMucResponse>> GetAllThuocTinhAsync();
+    Task<ThuocTinhDanhMucResponse> TaoThuocTinhAsync(TaoThuocTinhDanhMucRequest request);
     Task GanThuocTinhAsync(int idDanhMuc, IReadOnlyCollection<int> idsThuocTinh);
     Task<DanhMucResponse> TaoAsync(TaoDanhMucRequest request);
     Task<DanhMucResponse> CapNhatAsync(int id, CapNhatDanhMucRequest request);

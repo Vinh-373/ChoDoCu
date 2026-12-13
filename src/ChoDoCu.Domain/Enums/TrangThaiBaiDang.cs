@@ -7,5 +7,6 @@ public enum TrangThaiBaiDang
     DaDuyet = 1,
     BiTuChoi = 2,
     DaAn = 3,
-    DaBan = 4
+    DaBan = 4,
+    XoaBai = 5
 }

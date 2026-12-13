@@ -4,6 +4,7 @@ import Icon from "../../components/common/Icon";
 import { Empty, ErrorBox } from "../../components/common/State";
 import AdminSkeleton from "../../components/admin/AdminSkeleton";
 import { useToast } from "../../contexts/ToastContext";
+import { useAdminConfirm } from "../../contexts/AdminConfirmContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useFetch } from "../../hooks/useFetch";
 import { getErrorMessage } from "../../utils/error";
@@ -13,6 +14,7 @@ import { imgSrc } from "../../utils/image";
 export default function AdminBanners() {
   useDocumentTitle("Quản lý Banner");
   const toast = useToast();
+  const confirm = useAdminConfirm();
   const { data, loading, error, reload } = useFetch(() => bannerApi.danhSachQuanTri(), []);
   const [file, setFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState("");
@@ -45,6 +47,7 @@ export default function AdminBanners() {
       toast("Vui lòng chọn ảnh hoặc nhập URL ảnh.", "error");
       return;
     }
+    if (!await confirm({ title: "Thêm banner mới?", message: "Banner này sẽ được lưu vào danh sách quản trị.", confirmLabel: "Thêm banner" })) return;
     setBusy(true);
     try {
       const hinhAnh = file ? await bannerApi.taiAnh(file) : url.trim();
@@ -63,7 +66,7 @@ export default function AdminBanners() {
 
   // Xóa dùng API thật và xác nhận trước khi thực hiện; sau đó tải lại thư viện để đồng bộ giao diện.
   const remove = async (id: number) => {
-    if (!window.confirm("Xóa banner này khỏi danh sách?")) return;
+    if (!await confirm({ title: "Xóa banner?", message: `Banner #${id} sẽ bị xóa khỏi danh sách.`, confirmLabel: "Xóa banner", tone: "danger" })) return;
     try {
       await bannerApi.xoa(id);
       toast("Đã xóa banner.", "ok");
@@ -76,6 +79,7 @@ export default function AdminBanners() {
 
   // Bật/tắt banner: chỉ banner đang kích hoạt mới hiện ở trang chủ.
   const toggle = async (id: number, active: boolean) => {
+    if (!await confirm({ title: active ? "Tắt banner?" : "Kích hoạt banner?", message: `Bạn muốn ${active ? "tắt" : "kích hoạt"} banner #${id}?`, confirmLabel: active ? "Tắt banner" : "Kích hoạt" })) return;
     try {
       await bannerApi.capNhatTrangThai(id, active ? "NgungHoatDong" : "HoatDong");
       toast(active ? "Đã tắt banner." : "Đã kích hoạt banner.", "ok");

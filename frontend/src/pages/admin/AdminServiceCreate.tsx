@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { dichVuApi } from "../../api/dichVu";
 import Icon from "../../components/common/Icon";
 import { useToast } from "../../contexts/ToastContext";
+import { useAdminConfirm } from "../../contexts/AdminConfirmContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import type { DichVuQuanTriRequest } from "../../types";
 import { getErrorMessage } from "../../utils/error";
@@ -22,6 +23,7 @@ export default function AdminServiceCreate() {
   useDocumentTitle("Thêm gói dịch vụ");
   const navigate = useNavigate();
   const toast = useToast();
+  const confirm = useAdminConfirm();
   const [form, setForm] = useState<DichVuQuanTriRequest>(INITIAL_FORM);
   const [priceInput, setPriceInput] = useState(String(INITIAL_FORM.gia));
   const [postQuotaInput, setPostQuotaInput] = useState(String(INITIAL_FORM.luotDang));
@@ -49,6 +51,7 @@ export default function AdminServiceCreate() {
       toast("Vui lòng nhập lượt đăng và lượt đẩy là số nguyên không âm.", "error");
       return;
     }
+    if (!await confirm({ title: "Tạo gói dịch vụ mới?", message: `Gói “${form.tenDichVu.trim()}” sẽ được tạo và bắt đầu hoạt động.`, confirmLabel: "Tạo gói" })) return;
     setSaving(true);
     try {
       await dichVuApi.taoQuanTri({ ...form, gia: Number(priceInput), luotDang: Number(postQuotaInput), luotDay: Number(bumpQuotaInput), tenDichVu: form.tenDichVu.trim() });

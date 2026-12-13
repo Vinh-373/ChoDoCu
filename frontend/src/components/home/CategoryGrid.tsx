@@ -29,11 +29,14 @@ function themeFor(c: DanhMuc): { icon: string; image: string | null } {
   return { icon: hit?.[1] ?? "category", image: own ?? hit?.[2] ?? null };
 }
 
-/** Lưới danh mục gốc (tối đa 6): thẻ có ảnh nền nhỏ, lớp phủ tối, icon và số danh mục con. */
+/** Dải danh mục đang hoạt động: tối đa 6 thẻ trong vùng nhìn, cuộn ngang để xem thêm. */
 export default function CategoryGrid({ categories }: { categories: DanhMuc[] }) {
+  const activeCategories = categories.filter((category) => category.trangThai === "HoatDong");
+
   return (
-    <ul className="cat-tiles">
-      {categories.slice(0, 6).map((c) => {
+    <div className="cat-tiles-scroll" aria-label="Các danh mục đang hoạt động">
+      <ul className="cat-tiles">
+      {activeCategories.map((c) => {
         const t = themeFor(c);
         return (
           <li key={c.id}>
@@ -73,6 +76,7 @@ export default function CategoryGrid({ categories }: { categories: DanhMuc[] }) 
           </li>
         );
       })}
-    </ul>
+      </ul>
+    </div>
   );
 }

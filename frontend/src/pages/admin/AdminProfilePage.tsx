@@ -6,6 +6,7 @@ import MaterialIcon from "../../components/common/MaterialIcon";
 import { Spinner } from "../../components/common/State";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
+import { useAdminConfirm } from "../../contexts/AdminConfirmContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useFetch } from "../../hooks/useFetch";
 import type { HoSoNguoiDung } from "../../types";
@@ -26,6 +27,7 @@ export default function AdminProfilePage() {
   useDocumentTitle("Hồ sơ cá nhân quản trị");
   const { user, updateUser } = useAuth();
   const toast = useToast();
+  const confirm = useAdminConfirm();
   const { data: profile, loading, error } = useFetch(() => nguoiDungApi.layHoSo(), []);
   const [saved, setSaved] = useState<Partial<HoSoNguoiDung>>({});
   const [form, setForm] = useState<AdminProfileForm>(() => fromProfile({ hoTen: user?.hoTen }));
@@ -48,6 +50,7 @@ export default function AdminProfilePage() {
       return;
     }
     setFormError("");
+    if (!await confirm({ title: "Lưu thay đổi hồ sơ?", message: "Thông tin hồ sơ quản trị của bạn sẽ được cập nhật.", confirmLabel: "Lưu thay đổi" })) return;
     setBusy(true);
     try {
       const updated = await nguoiDungApi.capNhatHoSo({

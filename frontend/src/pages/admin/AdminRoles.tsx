@@ -3,12 +3,14 @@ import { createPortal } from "react-dom";
 import { phanQuyenApi, type NguoiDungVaiTro, type QuyenNhom, type VaiTro } from "../../api/phanQuyen";
 import Icon from "../../components/common/Icon";
 import { useToast } from "../../contexts/ToastContext";
+import { useAdminConfirm } from "../../contexts/AdminConfirmContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { getErrorMessage } from "../../utils/error";
 
 export default function AdminRoles() {
   useDocumentTitle("Vai trò & phân quyền");
   const toast = useToast();
+  const confirm = useAdminConfirm();
   const [roles, setRoles] = useState<VaiTro[]>([]);
   const [groups, setGroups] = useState<QuyenNhom[]>([]);
   const [users, setUsers] = useState<NguoiDungVaiTro[]>([]);
@@ -65,21 +67,29 @@ export default function AdminRoles() {
   });
 
   async function createRole(event: FormEvent) {
-    event.preventDefault(); setBusy(true);
+    event.preventDefault();
+    if (!await confirm({ title: "Tạo vai trò mới?", message: `Vai trò “${roleName.trim()}” sẽ được thêm vào hệ thống.`, confirmLabel: "Tạo vai trò" })) return;
+    setBusy(true);
     try { const role = await phanQuyenApi.taoVaiTro(roleName.trim()); await refresh(); setSelected(role.id); setRoleName(""); setNewRole(false); toast("Đã tạo vai trò mới.", "ok"); }
     catch (error) { toast(getErrorMessage(error), "error"); } finally { setBusy(false); }
   }
   async function savePermissions() {
-    if (selected == null) return; setBusy(true);
+    if (selected == null) return;
+    const roleName = roles.find(role => role.id === selected)?.tenVaiTro ?? "đã chọn";
+    if (!await confirm({ title: "Cập nhật quyền vai trò?", message: `Quyền của vai trò “${roleName}” sẽ được thay đổi theo lựa chọn hiện tại.`, confirmLabel: "Cập nhật quyền" })) return;
+    setBusy(true);
     try { await phanQuyenApi.capNhatQuyen(selected, checked); toast("Đã cập nhật quyền cho vai trò.", "ok"); }
     catch (error) { toast(getErrorMessage(error), "error"); } finally { setBusy(false); }
   }
   async function createAccount(event: FormEvent) {
-    event.preventDefault(); setBusy(true);
+    event.preventDefault();
+    if (!await confirm({ title: "Tạo tài khoản quản trị?", message: `Tài khoản “${account.hoTen.trim()}” sẽ được tạo và gán vai trò ${account.role || "đã chọn"}.`, confirmLabel: "Tạo tài khoản" })) return;
+    setBusy(true);
     try { await phanQuyenApi.taoNguoiDung(account); await refresh(); setNewUser(false); setAccount({ hoTen: "", email: "", soDienThoai: "", password: "", role: "" }); toast("Đã tạo tài khoản và gán vai trò.", "ok"); }
     catch (error) { toast(getErrorMessage(error), "error"); } finally { setBusy(false); }
   }
   async function changeRole(user: NguoiDungVaiTro, role: string) {
+    if (!await confirm({ title: "Cập nhật vai trò tài khoản?", message: `Tài khoản “${user.hoTen}” sẽ được gán vai trò “${role}”.`, confirmLabel: "Cập nhật vai trò" })) return;
     try { await phanQuyenApi.ganVaiTro(user.id, role); await Promise.all([refresh(), phanQuyenApi.vaiTro().then(setRoles)]); toast(`Đã cập nhật vai trò cho ${user.hoTen}.`, "ok"); }
     catch (error) { toast(getErrorMessage(error), "error"); }
   }

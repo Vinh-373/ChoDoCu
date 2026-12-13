@@ -6,6 +6,7 @@ import { Empty, ErrorBox } from "../../components/common/State";
 import AdminSkeleton from "../../components/admin/AdminSkeleton";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
+import { useAdminConfirm } from "../../contexts/AdminConfirmContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useFetch } from "../../hooks/useFetch";
 
@@ -18,6 +19,7 @@ export default function AdminUsers() {
   useDocumentTitle("Quản lý người dùng");
   const { user } = useAuth();
   const toast = useToast();
+  const confirm = useAdminConfirm();
   const [keyword, setKeyword] = useState("");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
@@ -42,7 +44,7 @@ export default function AdminUsers() {
   };
 
   const toggleLock = async (id: number, isLocked: boolean, name: string) => {
-    if (!isLocked && !window.confirm(`Khóa tài khoản "${name}"?`)) return;
+    if (!await confirm({ title: isLocked ? "Mở khóa tài khoản?" : "Khóa tài khoản?", message: `Bạn muốn ${isLocked ? "mở khóa" : "khóa"} tài khoản “${name}”?`, confirmLabel: isLocked ? "Mở khóa" : "Khóa tài khoản", tone: isLocked ? "primary" : "danger" })) return;
     setBusyId(id);
     try {
       if (isLocked) {

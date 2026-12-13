@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { dichVuApi } from "../../api/dichVu";
 import QuotaDetail from "../../components/account/QuotaDetail";
@@ -29,12 +30,24 @@ function QuotaSummary() {
   );
 }
 
+const SERVICE_FILTERS = [
+  { days: 7, label: "Gói tuần", duration: "7 ngày" },
+  { days: 30, label: "Gói tháng", duration: "30 ngày" },
+  { days: 90, label: "Gói tháng", duration: "90 ngày" },
+  { days: 365, label: "Gói 1 năm", duration: "365 ngày" },
+] as const;
+
 export default function ServicesPage() {
   useDocumentTitle("Gói dịch vụ");
   const { user } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
+  const [serviceDuration, setServiceDuration] = useState<number | null>(null);
   const { data, loading, error, reload } = useFetch(() => dichVuApi.danhSach(), []);
+  const filteredServices = useMemo(
+    () => serviceDuration === null ? data ?? [] : (data ?? []).filter((item) => item.thoiGianDichVu === serviceDuration),
+    [data, serviceDuration],
+  );
   const history = useFetch(
     () => user ? dichVuApi.lichSuMua() : Promise.resolve([]),
     [user?.idNguoiDung],
@@ -49,10 +62,6 @@ export default function ServicesPage() {
 
   return (
     <div className="service-page">
-      <nav className="service-breadcrumb" aria-label="Đường dẫn">
-        <span>Trang chủ</span><span aria-hidden="true">›</span><span>Dịch vụ người bán</span>
-        <span aria-hidden="true">›</span><strong>Gói dịch vụ</strong>
-      </nav>
       <main className="service-page-content">
         <ServiceHero />
         {user && <QuotaSummary />}
@@ -64,7 +73,21 @@ export default function ServicesPage() {
         ) : !data || data.length === 0 ? (
           <div className="service-state"><Empty title="Chưa có gói dịch vụ nào" /></div>
         ) : (
-          <ServicePlanGrid services={data} busyId={null} onBuy={choosePlan} />
+          <ServicePlanGrid
+            services={filteredServices}
+            busyId={null}
+            onBuy={choosePlan}
+            filter={(
+              <div className="service-duration-filters" role="group" aria-label="Lọc gói theo thời hạn">
+                <button type="button" className={serviceDuration === null ? "is-selected" : ""} aria-pressed={serviceDuration === null} onClick={() => setServiceDuration(null)}>Tất cả</button>
+                {SERVICE_FILTERS.map((filter) => (
+                  <button key={filter.days} type="button" className={serviceDuration === filter.days ? "is-selected" : ""} aria-pressed={serviceDuration === filter.days} onClick={() => setServiceDuration(filter.days)}>
+                    <span>{filter.label}</span><small>{filter.duration}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+          />
         )}
 
         {user && (

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { dichVuApi } from "../../api/dichVu";
 import Icon from "../../components/common/Icon";
@@ -6,6 +7,7 @@ import { Empty, ErrorBox } from "../../components/common/State";
 import AdminSkeleton from "../../components/admin/AdminSkeleton";
 import Pagination from "../../components/common/Pagination";
 import { useToast } from "../../contexts/ToastContext";
+import { useAdminConfirm } from "../../contexts/AdminConfirmContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useFetch } from "../../hooks/useFetch";
 import { formatPrice } from "../../utils/format";
@@ -42,6 +44,7 @@ export default function AdminServices() {
   useDocumentTitle("Quản lý gói dịch vụ");
   const navigate = useNavigate();
   const toast = useToast();
+  const confirm = useAdminConfirm();
   // Endpoint admin trả về cả gói đang hoạt động lẫn đã ngừng bán, khác API public chỉ trả gói hoạt động.
   const { data, loading, error, reload } = useFetch(() => dichVuApi.danhSachQuanTri(), []);
   const { data: purchaseCount, loading: purchaseCountLoading, error: purchaseCountError, reload: reloadPurchaseCount } = useFetch(() => dichVuApi.demLuotMuaThanhCong(), []);
@@ -55,6 +58,9 @@ export default function AdminServices() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<DichVuQuanTri | null>(null);
   const [form, setForm] = useState<DichVuQuanTriRequest>(EMPTY_FORM);
+  const [priceInput, setPriceInput] = useState("");
+  const [postingQuotaInput, setPostingQuotaInput] = useState("");
+  const [bumpQuotaInput, setBumpQuotaInput] = useState("");
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [statusBusyId, setStatusBusyId] = useState<number | null>(null);
@@ -129,6 +135,9 @@ export default function AdminServices() {
   const openEdit = (item: DichVuQuanTri) => {
     setEditing(item);
     setForm({ tenDichVu: item.tenDichVu, gia: item.gia, thoiGianDichVu: item.thoiGianDichVu, luotDay: item.luotDay, luotDang: item.luotDang });
+    setPriceInput(String(item.gia));
+    setPostingQuotaInput(String(item.luotDang));
+    setBumpQuotaInput(String(item.luotDay));
     setModalOpen(true);
   };
 
@@ -136,9 +145,22 @@ export default function AdminServices() {
   const submitForm = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!editing) return;
+    const gia = Number(priceInput);
+    const luotDang = Number(postingQuotaInput);
+    const luotDay = Number(bumpQuotaInput);
+    if (!priceInput.trim() || !Number.isFinite(gia) || gia < 0) {
+      toast("Vui lòng nhập giá gói dịch vụ hợp lệ.", "error");
+      return;
+    }
+    if (!postingQuotaInput.trim() || !Number.isInteger(luotDang) || luotDang < 0
+      || !bumpQuotaInput.trim() || !Number.isInteger(luotDay) || luotDay < 0) {
+      toast("Lượt đăng và lượt đẩy phải là số nguyên không âm.", "error");
+      return;
+    }
+    if (!await confirm({ title: "Cập nhật gói dịch vụ?", message: `Thông tin gói “${form.tenDichVu.trim()}” sẽ được cập nhật.`, confirmLabel: "Lưu thay đổi" })) return;
     setSaving(true);
     try {
-      await dichVuApi.capNhatQuanTri(editing.id, form);
+      await dichVuApi.capNhatQuanTri(editing.id, { ...form, gia, luotDang, luotDay });
       toast("Đã cập nhật gói dịch vụ.", "ok");
       setEditing(null);
       setModalOpen(false);
@@ -155,7 +177,7 @@ export default function AdminServices() {
   const toggleStatus = async (item: DichVuQuanTri) => {
     const isActive = item.trangThai === "HoatDong";
     const action = isActive ? "ngừng bán" : "kích hoạt lại";
-    if (!window.confirm(`Bạn có chắc muốn ${action} gói “${item.tenDichVu}”?`)) return;
+    if (!await confirm({ title: isActive ? "Ngừng bán gói dịch vụ?" : "Kích hoạt gói dịch vụ?", message: `Bạn muốn ${action} gói “${item.tenDichVu}”?`, confirmLabel: isActive ? "Ngừng bán" : "Kích hoạt", tone: isActive ? "danger" : "primary" })) return;
     setBusyId(item.id);
     setStatusBusyId(item.id);
     try {
@@ -269,19 +291,19 @@ export default function AdminServices() {
       </section>
 
       {/* Modal sửa dùng DTO thật; biểu mẫu tạo mới đã chuyển sang route riêng. */}
-      {modalOpen && <div className="admin-service-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setModalOpen(false); }}>
+      {modalOpen && createPortal(<div className="admin-service-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setModalOpen(false); }}>
         <section className="admin-service-modal" role="dialog" aria-modal="true" aria-labelledby="admin-service-modal-title">
           <div className="admin-service-modal-heading"><div><span className="admin-service-kicker">THÔNG TIN SẢN PHẨM</span><h2 id="admin-service-modal-title">Cập nhật gói dịch vụ</h2></div><button type="button" className="admin-service-icon-button" aria-label="Đóng" onClick={() => setModalOpen(false)} disabled={saving}><Icon name="x" size={18} /></button></div>
           <form onSubmit={(event) => void submitForm(event)} className="admin-service-form">
             <label className="field admin-service-form-wide"><span>Tên gói dịch vụ</span><input required maxLength={255} value={form.tenDichVu} onChange={(e) => setForm({ ...form, tenDichVu: e.target.value })} placeholder="Ví dụ: Gói Siêu Nổi Bật" /></label>
-            <label className="field"><span>Giá (VNĐ)</span><input type="number" min="0" step="1000" required value={form.gia} onChange={(e) => setForm({ ...form, gia: Number(e.target.value) })} /></label>
-            <label className="field"><span>Thời hạn (ngày)</span><input type="number" min="1" step="1" required value={form.thoiGianDichVu} onChange={(e) => setForm({ ...form, thoiGianDichVu: Number(e.target.value) })} /></label>
-            <label className="field"><span>Lượt đăng</span><input type="number" min="0" step="1" required value={form.luotDang} onChange={(e) => setForm({ ...form, luotDang: Number(e.target.value) })} /></label>
-            <label className="field"><span>Lượt đẩy</span><input type="number" min="0" step="1" required value={form.luotDay} onChange={(e) => setForm({ ...form, luotDay: Number(e.target.value) })} /></label>
+            <label className="field"><span>Giá (VNĐ)</span><input type="number" min="0" step="1000" required value={priceInput} onChange={(e) => setPriceInput(e.target.value)} /></label>
+            <label className="field"><span>Thời hạn</span><select required value={form.thoiGianDichVu} onChange={(e) => setForm({ ...form, thoiGianDichVu: Number(e.target.value) })}><option value={7}>7 ngày</option><option value={30}>30 ngày</option><option value={90}>90 ngày</option><option value={365}>1 năm (365 ngày)</option></select></label>
+            <label className="field"><span>Lượt đăng</span><input type="number" min="0" step="1" required value={postingQuotaInput} onChange={(e) => setPostingQuotaInput(e.target.value)} /></label>
+            <label className="field"><span>Lượt đẩy</span><input type="number" min="0" step="1" required value={bumpQuotaInput} onChange={(e) => setBumpQuotaInput(e.target.value)} /></label>
             <div className="admin-service-form-actions"><button type="button" className="btn btn-ghost" onClick={() => setModalOpen(false)} disabled={saving}>Hủy</button><button type="submit" className="btn" disabled={saving}>Lưu thay đổi</button></div>
           </form>
         </section>
-      </div>}
+      </div>, document.body)}
       </>}
     </div>
   );

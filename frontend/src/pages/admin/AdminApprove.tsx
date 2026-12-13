@@ -9,6 +9,7 @@ import AdminPostTabs, { type AdminPostTab } from "../../components/admin/AdminPo
 import MaterialIcon from "../../components/common/MaterialIcon";
 import { ErrorBox } from "../../components/common/State";
 import { useToast } from "../../contexts/ToastContext";
+import { useAdminConfirm } from "../../contexts/AdminConfirmContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useFetch } from "../../hooks/useFetch";
 import type { BaiDangQuanTriResponse, DanhMuc, TrangThaiBaiDang } from "../../types";
@@ -26,13 +27,14 @@ function flattenCategories(categories: DanhMuc[], depth = 0): { id: number; labe
 
 function getTab(value: string | null): AdminPostTab {
   if (value === "all") return "all";
-  if (value === "DaDuyet" || value === "BiTuChoi" || value === "DaAn" || value === "DaBan") return value;
+  if (value === "DaDuyet" || value === "BiTuChoi" || value === "DaAn" || value === "DaBan" || value === "XoaBai") return value;
   return "ChoDuyet";
 }
 
 export default function AdminApprove() {
   useDocumentTitle("Quản lý tin đăng hệ thống");
   const toast = useToast();
+  const confirm = useAdminConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
   const [keyword, setKeyword] = useState("");
   const [debouncedKeyword, setDebouncedKeyword] = useState("");
@@ -111,7 +113,7 @@ export default function AdminApprove() {
     setPage(1);
   };
 
-  const processIds = async (ids: number[], action: (id: number) => Promise<void>, label: string) => {
+  const processIds = async (ids: number[], action: (id: number) => Promise<void>, label: string, successMessage?: string) => {
     setBusy(true);
     let succeeded = 0;
     let failed = 0;
@@ -127,22 +129,26 @@ export default function AdminApprove() {
     setSelectedIds([]);
     setRejectingPosts(null);
     if (succeeded > 0) notifyAdminPostStatsUpdated();
-    toast(`${label}: thành công ${succeeded}, thất bại ${failed}.`, failed ? "error" : "ok");
+    const message = successMessage
+      ? failed ? `Duyệt thành công ${succeeded}/${ids.length} bài; ${failed} bài không thành công.` : successMessage
+      : `${label}: thành công ${succeeded}, thất bại ${failed}.`;
+    toast(message, failed ? "error" : "ok");
     reload();
   };
 
   const approveOne = async (post: BaiDangQuanTriResponse) => {
-    if (!window.confirm(`Xác nhận duyệt tin ${post.maTin} - "${post.tieuDe}"?`)) return;
-    await processIds([post.id], (id) => baiDangApi.duyet(id), "Duyệt tin hoàn tất");
+    if (!await confirm({ title: "Duyệt bài đăng?", message: `Tin ${post.maTin} – “${post.tieuDe}” sẽ được duyệt và hiển thị cho người dùng.`, confirmLabel: "Duyệt tin" })) return;
+    await processIds([post.id], (id) => baiDangApi.duyet(id), "Duyệt tin hoàn tất", "Đã duyệt bài thành công");
   };
 
-  const reject = (event: React.FormEvent<HTMLFormElement>) => {
+  const reject = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const reason = rejectReason.trim();
     if (!reason || !rejectingPosts) {
       toast("Vui lòng nhập lý do từ chối.", "error");
       return;
     }
+    if (!await confirm({ title: "Từ chối bài đăng?", message: `${rejectingPosts.length} tin đăng sẽ bị từ chối với lý do: “${reason}”.`, confirmLabel: "Từ chối tin", tone: "danger" })) return;
     void processIds(
       rejectingPosts.map((post) => post.id),
       (id) => baiDangApi.tuChoi(id, { lyDo: reason }),
@@ -256,7 +262,7 @@ export default function AdminApprove() {
         <AdminBulkBar
           selectedCount={selectedPosts.length}
           disabled={busy || list.loading}
-          onApprove={() => void processIds(selectedPosts.map((post) => post.id), (id) => baiDangApi.duyet(id), "Duyệt tin hoàn tất")}
+          onApprove={async () => { if (await confirm({ title: "Duyệt các bài đăng đã chọn?", message: `${selectedPosts.length} tin sẽ được duyệt và hiển thị cho người dùng.`, confirmLabel: "Duyệt tin" })) void processIds(selectedPosts.map((post) => post.id), (id) => baiDangApi.duyet(id), "Duyệt tin hoàn tất", "Đã duyệt bài thành công"); }}
           onReject={() => openRejectDialog(selectedPosts)}
         />
       )}

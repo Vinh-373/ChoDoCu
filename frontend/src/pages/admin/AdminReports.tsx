@@ -6,6 +6,7 @@ import Pagination from "../../components/common/Pagination";
 import { Empty, ErrorBox } from "../../components/common/State";
 import AdminSkeleton from "../../components/admin/AdminSkeleton";
 import { useToast } from "../../contexts/ToastContext";
+import { useAdminConfirm } from "../../contexts/AdminConfirmContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useFetch } from "../../hooks/useFetch";
 import { getErrorMessage } from "../../utils/error";
@@ -21,12 +22,14 @@ const FILTERS = [
 export default function AdminReports() {
   useDocumentTitle("Báo cáo vi phạm");
   const toast = useToast();
+  const confirm = useAdminConfirm();
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<number | null>(null);
   const { data, loading, error, reload } = useFetch(() => baoCaoApi.danhSach(status || undefined, page, 15), [status, page]);
 
   const handle = async (id: number, to: "DaXuLy" | "BoQua") => {
+    if (!await confirm({ title: to === "DaXuLy" ? "Đánh dấu đã xử lý?" : "Bỏ qua báo cáo?", message: `Báo cáo #${id} sẽ được chuyển sang trạng thái “${to === "DaXuLy" ? "Đã xử lý" : "Bỏ qua"}”.`, confirmLabel: to === "DaXuLy" ? "Đã xử lý" : "Bỏ qua", tone: to === "BoQua" ? "danger" : "primary" })) return;
     setBusyId(id);
     try {
       await baoCaoApi.xuLy(id, to);

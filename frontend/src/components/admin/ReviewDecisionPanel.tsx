@@ -13,9 +13,10 @@ interface Props {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }
 
-const VISIBILITY_STATUSES: { value: "DaDuyet" | "DaAn"; label: string }[] = [
+const VISIBILITY_STATUSES: { value: "DaDuyet" | "DaAn" | "XoaBai"; label: string }[] = [
   { value: "DaDuyet", label: "Hiển thị" },
-  { value: "DaAn", label: "Ẩn" },
+  { value: "DaAn", label: "Ẩn bài" },
+  { value: "XoaBai", label: "Xóa bài" },
 ];
 
 export default function ReviewDecisionPanel({
@@ -28,9 +29,9 @@ export default function ReviewDecisionPanel({
     <section className="rounded-xl bg-surface-container-lowest p-space-lg shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
       <h2 className="mb-space-md mt-0 font-headline-3 text-headline-3 text-on-surface">Cập nhật trạng thái bài đăng</h2>
       <p className="mb-space-md mt-0 text-caption text-on-surface-variant">Trạng thái hiện tại: <b>{TRANG_THAI_BAI_DANG[status] ?? status}</b></p>
-      {status === "BiTuChoi" ? (
+      {status === "BiTuChoi" || status === "XoaBai" ? (
         <div>
-          <p className="mb-0 text-body-2 text-on-surface-variant">Bài đăng đã bị từ chối và không thể thay đổi trạng thái.</p>
+          <p className="mb-0 text-body-2 text-on-surface-variant">{status === "BiTuChoi" ? "Bài đăng đã bị từ chối và không thể thay đổi trạng thái." : "Bài đăng đã bị xóa và không thể khôi phục hoặc hiển thị lại."}</p>
           {reason && <p className="mb-0 mt-space-sm whitespace-pre-line text-caption text-error">Lý do từ chối: {reason}</p>}
         </div>
       ) : (
@@ -39,8 +40,10 @@ export default function ReviewDecisionPanel({
           Trạng thái mới
           <select id="admin-post-new-status" value={selectedStatus} onChange={(event) => onStatusChange(event.target.value as TrangThaiBaiDang)} className="block w-full rounded-lg border border-outline-variant bg-surface px-space-md py-space-sm font-body-2 text-body-2 text-on-surface outline-none focus:border-primary">
             {status === "ChoDuyet"
-              ? (["ChoDuyet", "DaDuyet", "BiTuChoi", "DaAn", "DaBan"] as TrangThaiBaiDang[]).map((value) => <option key={value} value={value}>{TRANG_THAI_BAI_DANG[value]}</option>)
-              : VISIBILITY_STATUSES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+              ? (["DaDuyet", "BiTuChoi"] as TrangThaiBaiDang[]).map((value) => <option key={value} value={value}>{TRANG_THAI_BAI_DANG[value]}</option>)
+              : (status === "DaDuyet" || status === "DaAn"
+                ? VISIBILITY_STATUSES
+                : VISIBILITY_STATUSES.filter(({ value }) => value !== "XoaBai")).map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
         {status === "ChoDuyet" && selectedStatus === "BiTuChoi" && (

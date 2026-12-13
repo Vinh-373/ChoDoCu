@@ -237,7 +237,9 @@ public class BaiDangRepository : Repository<BaiDang>, IBaiDangRepository
         int pageSize,
         Expression<Func<BaiDang, TProjection>> selector)
     {
-        var query = _dbSet.AsNoTracking().Where(b => !b.DaXoa);
+        var query = trangThai == TrangThaiBaiDang.XoaBai
+            ? _dbSet.IgnoreQueryFilters().AsNoTracking().Where(b => b.TrangThai == TrangThaiBaiDang.XoaBai)
+            : _dbSet.AsNoTracking().Where(b => !b.DaXoa);
 
         if (trangThai.HasValue)
             query = query.Where(b => b.TrangThai == trangThai.Value);
@@ -295,11 +297,15 @@ public class BaiDangRepository : Repository<BaiDang>, IBaiDangRepository
 
     public Task<TProjection?> GetChiTietProjectionAsync<TProjection>(
         int id,
-        Expression<Func<BaiDang, TProjection>> selector) =>
-        _dbSet.AsNoTracking()
+        Expression<Func<BaiDang, TProjection>> selector,
+        bool includeDeleted = false)
+    {
+        var query = includeDeleted ? _dbSet.IgnoreQueryFilters() : _dbSet;
+        return query.AsNoTracking()
             .Where(b => b.Id == id)
             .Select(selector)
             .FirstOrDefaultAsync();
+    }
 
     public async Task<IReadOnlyList<HinhAnhBaiDang>> GetHinhAnhChiTietAsync(int id) =>
         await _context.HinhAnhBaiDangs.AsNoTracking()

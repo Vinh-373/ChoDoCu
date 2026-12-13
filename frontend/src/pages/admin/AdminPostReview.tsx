@@ -1,6 +1,6 @@
 import axios from "axios";
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { baiDangApi, notifyAdminPostStatsUpdated } from "../../api/baiDang";
 import ReviewDecisionPanel from "../../components/admin/ReviewDecisionPanel";
 import ReviewSellerCard from "../../components/admin/ReviewSellerCard";
@@ -9,6 +9,7 @@ import { ErrorBox } from "../../components/common/State";
 import AdminSkeleton from "../../components/admin/AdminSkeleton";
 import PostGallery from "../../components/post/PostGallery";
 import { useToast } from "../../contexts/ToastContext";
+import { useAdminConfirm } from "../../contexts/AdminConfirmContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import type { BaiDang, TrangThaiBaiDang } from "../../types";
 import { getErrorMessage } from "../../utils/error";
@@ -26,12 +27,14 @@ export default function AdminPostReview() {
   const { id } = useParams();
   const postId = Number(id);
   const location = useLocation();
+  const navigate = useNavigate();
   const toast = useToast();
+  const confirm = useAdminConfirm();
   const returnPath = getReturnPath(location.state);
   const [post, setPost] = useState<BaiDang | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedStatus, setSelectedStatus] = useState<TrangThaiBaiDang>("ChoDuyet");
+  const [selectedStatus, setSelectedStatus] = useState<TrangThaiBaiDang>("DaDuyet");
   const [rejectReason, setRejectReason] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -50,7 +53,7 @@ export default function AdminPostReview() {
     baiDangApi.chiTiet(postId).then((result) => {
       if (active) {
         setPost(result);
-        setSelectedStatus(result.trangThai === "ChoDuyet" ? "ChoDuyet" : result.trangThai === "DaAn" ? "DaAn" : "DaDuyet");
+        setSelectedStatus(result.trangThai === "DaAn" ? "DaAn" : "DaDuyet");
         setRejectReason(result.lyDoTuChoi ?? "");
       }
     }).catch((failure: unknown) => {
@@ -75,13 +78,21 @@ export default function AdminPostReview() {
       toast("Vui lòng nhập lý do từ chối.", "error");
       return;
     }
+    const statusLabel: Record<TrangThaiBaiDang, string> = { ChoDuyet: "Chờ duyệt", DaDuyet: "Đã duyệt", BiTuChoi: "Bị từ chối", DaAn: "Đã ẩn", DaBan: "Đã bán", XoaBai: "Đã xóa" };
+    const deleting = selectedStatus === "XoaBai";
+    if (!await confirm({ title: deleting ? "Xóa bài đăng?" : "Cập nhật trạng thái bài đăng?", message: deleting ? `Bài “${post.tieuDe}” sẽ bị xóa khỏi hệ thống và không thể hiển thị lại.` : `Tin “${post.tieuDe}” sẽ chuyển sang trạng thái “${statusLabel[selectedStatus]}”.`, confirmLabel: deleting ? "Xóa bài" : "Cập nhật", tone: deleting ? "danger" : "primary" })) return;
     setBusy(true);
     try {
       await baiDangApi.capNhatTrangThaiQuanTri(post.id, selectedStatus, selectedStatus === "BiTuChoi" ? rejectReason.trim() : undefined);
+      notifyAdminPostStatsUpdated();
+      if (deleting) {
+        toast("Đã xóa bài đăng.", "ok");
+        navigate(returnPath, { replace: true });
+        return;
+      }
       setPost({ ...post, trangThai: selectedStatus, lyDoTuChoi: null });
       setSelectedStatus(selectedStatus === "DaAn" ? "DaAn" : "DaDuyet");
-      notifyAdminPostStatsUpdated();
-      toast("Đã cập nhật trạng thái bài đăng.", "ok");
+      toast(selectedStatus === "DaDuyet" ? "Đã duyệt bài thành công" : "Đã cập nhật trạng thái bài đăng.", "ok");
     } catch (failure) {
       toast(getErrorMessage(failure), "error");
     } finally {
@@ -110,6 +121,7 @@ export default function AdminPostReview() {
   }
 
   const badge = TRANG_THAI_BAI_DANG_BADGE[post.trangThai] ?? TRANG_THAI_BAI_DANG_BADGE.DaAn;
+  const readOnly = post.trangThai === "BiTuChoi" || post.trangThai === "XoaBai";
   const media = post.danhSachMedia?.length
     ? post.danhSachMedia
     : post.anhs.map((duongDan) => ({ duongDan, laVideo: false }));
@@ -167,16 +179,30 @@ export default function AdminPostReview() {
             phone={post.soDienThoaiLienHe}
             region={post.khuVuc}
           />
-          <ReviewDecisionPanel
-            status={post.trangThai}
-            reason={post.lyDoTuChoi}
-            selectedStatus={selectedStatus}
-            rejectReason={rejectReason}
-            busy={busy}
-            onStatusChange={setSelectedStatus}
-            onReasonChange={setRejectReason}
-            onSubmit={submitDecision}
-          />
+          {readOnly ? (
+            <section className="rounded-xl bg-surface-container-lowest p-space-lg shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+              <h2 className="mb-space-sm mt-0 font-headline-3 text-headline-3 text-on-surface">Thông tin trạng thái</h2>
+              <p className="m-0 text-body-2 text-on-surface-variant">
+                {post.trangThai === "BiTuChoi"
+                  ? "Bài đăng đã bị từ chối và không thể chỉnh sửa."
+                  : "Bài đăng đã bị xóa bởi quản trị viên và không thể chỉnh sửa."}
+              </p>
+              {post.trangThai === "BiTuChoi" && post.lyDoTuChoi && (
+                <p className="mb-0 mt-space-sm whitespace-pre-line text-caption text-error">Lý do từ chối: {post.lyDoTuChoi}</p>
+              )}
+            </section>
+          ) : (
+            <ReviewDecisionPanel
+              status={post.trangThai}
+              reason={post.lyDoTuChoi}
+              selectedStatus={selectedStatus}
+              rejectReason={rejectReason}
+              busy={busy}
+              onStatusChange={setSelectedStatus}
+              onReasonChange={setRejectReason}
+              onSubmit={submitDecision}
+            />
+          )}
         </aside>
       </div>
     </main>

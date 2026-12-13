@@ -11,6 +11,7 @@ public interface IDanhMucRepository : IRepository<DanhMuc>
     Task CapNhatTrangThaiCayAsync(int idDanhMuc, string trangThai);
     Task<IReadOnlyList<ThuocTinh>> GetThuocTinhDanhMucAsync(int idDanhMuc);
     Task<IReadOnlyList<ThuocTinh>> GetThuocTinhAsync();
+    Task AddThuocTinhAsync(ThuocTinh thuocTinh);
     Task GanThuocTinhAsync(int idDanhMuc, IReadOnlyCollection<int> idsThuocTinh);
     Task<bool> CoDanhMucConAsync(int idDanhMuc);
 }
