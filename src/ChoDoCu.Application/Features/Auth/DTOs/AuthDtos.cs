@@ -28,6 +28,7 @@ public record AuthResponse(
     string Email,
     string Role,
     IReadOnlyList<string> Roles,
-    IReadOnlyList<string> Permissions);
+    IReadOnlyList<string> Permissions,
+    string? AnhNguoiDung = null);
 public record DangNhapGoogleRequest(string IdToken);
 public record XacNhanMaDatLaiRequest(string Email, string MaXacNhan);

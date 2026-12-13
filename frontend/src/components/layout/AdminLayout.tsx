@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import Icon, { type IconName } from "../common/Icon";
 import { ADMIN_POST_STATS_UPDATED_EVENT, baiDangApi } from "../../api/baiDang";
 import { useFetch } from "../../hooks/useFetch";
+import { AdminConfirmProvider } from "../../contexts/AdminConfirmContext";
+import { ADMIN_REPORTS_UPDATED_EVENT, baoCaoApi } from "../../api/baoCao";
 
 export default function AdminLayout() {
   const { user } = useAuth();
@@ -22,11 +24,17 @@ export default function AdminLayout() {
   ];
   const location = useLocation();
   const postStats = useFetch(() => baiDangApi.thongKeQuanTri(), []);
+  const reportCount = useFetch(() => baoCaoApi.danhSach("ChoXuLy", 1, 1), []);
   useEffect(() => {
     const refreshPostStats = () => postStats.reload();
     window.addEventListener(ADMIN_POST_STATS_UPDATED_EVENT, refreshPostStats);
     return () => window.removeEventListener(ADMIN_POST_STATS_UPDATED_EVENT, refreshPostStats);
   }, [postStats.reload]);
+  useEffect(() => {
+    const refreshReportCount = () => reportCount.reload();
+    window.addEventListener(ADMIN_REPORTS_UPDATED_EVENT, refreshReportCount);
+    return () => window.removeEventListener(ADMIN_REPORTS_UPDATED_EVENT, refreshReportCount);
+  }, [reportCount.reload]);
   return (
     // Khung quản trị full-width riêng: sidebar điều hướng và vùng nội dung theo route hiện tại.
     <div className="admin-shell">
@@ -34,14 +42,14 @@ export default function AdminLayout() {
         <div className="admin-sidebar-group">
           {/* Danh sách chung, không chia nhóm; các mục Admin-only vẫn tuân theo phân quyền. */}
           {items.filter((item) => isAdmin || allowed.has(item.permission)).map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => isActive ? "is-active" : ""}>
-              <Icon name={item.icon} size={17} /><span>{item.label}</span>{item.to === "/quan-tri/duyet-bai" && <small aria-label={`${postStats.data?.choDuyet ?? 0} bài chờ duyệt`}>{(postStats.data?.choDuyet ?? 0).toLocaleString("vi-VN")}</small>}
+            <NavLink key={item.to} to={item.to} end={item.end} onClick={() => { if (item.to === "/quan-tri/duyet-bai") postStats.reload(); if (item.to === "/quan-tri/bao-cao") reportCount.reload(); }} className={({ isActive }) => isActive ? "is-active" : ""}>
+              <Icon name={item.icon} size={17} /><span>{item.label}</span>{item.to === "/quan-tri/duyet-bai" && <small aria-label={`${postStats.data?.choDuyet ?? 0} bài chờ duyệt`}>{(postStats.data?.choDuyet ?? 0).toLocaleString("vi-VN")}</small>}{item.to === "/quan-tri/bao-cao" && <small className="admin-sidebar-report-count" aria-label={`${reportCount.data?.totalCount ?? 0} báo cáo chờ xử lý`}>{(reportCount.data?.totalCount ?? 0).toLocaleString("vi-VN")}</small>}
             </NavLink>
           ))}
         </div>
         <div className="admin-sidebar-tip"><Icon name="shield" size={18} /><span><b>Hệ thống quản trị Chợ Đồ Cũ</b><small>Không gian vận hành tập trung, phân quyền rõ ràng theo từng nhiệm vụ để quản lý an toàn và hiệu quả.</small></span></div>
       </aside>
-      <section className="admin-main"><div className="admin-route-content" key={location.pathname}><Outlet /></div></section>
+      <section className="admin-main"><AdminConfirmProvider><div className="admin-route-content" key={location.pathname}><Outlet /></div></AdminConfirmProvider></section>
     </div>
   );
 }

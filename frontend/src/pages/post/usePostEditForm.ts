@@ -205,7 +205,7 @@ export default function usePostEditForm(id: number) {
   const uploadBusy = media.some((item) => !item.duongDan && !item.error);
 
   useEffect(() => {
-    if (!post || post.id !== id || post.trangThai === "DaBan" || restoredId.current === id) return;
+    if (!post || post.id !== id || post.trangThai === "DaBan" || post.trangThai === "BiTuChoi" || post.trangThai === "XoaBai" || restoredId.current === id) return;
     restoredId.current = id;
     try {
       const raw = localStorage.getItem(draftKey);
@@ -237,7 +237,7 @@ export default function usePostEditForm(id: number) {
   }, [draftKey, id, post, toast]);
 
   useEffect(() => {
-    if (!dirty || !post || post.trangThai === "DaBan") return;
+    if (!dirty || !post || post.trangThai === "DaBan" || post.trangThai === "BiTuChoi" || post.trangThai === "XoaBai") return;
     const timer = window.setInterval(() => {
       const draft: PostEditDraft = {
         version: 1,
@@ -361,6 +361,10 @@ export default function usePostEditForm(id: number) {
   }, [details.moTa, media]);
 
   const submit = useCallback(async () => {
+    if (!post || post.trangThai === "DaBan" || post.trangThai === "BiTuChoi" || post.trangThai === "XoaBai") {
+      setFormError("Bài đăng ở trạng thái này không thể chỉnh sửa hoặc gửi yêu cầu duyệt lại.");
+      return;
+    }
     setFormError("");
     setFieldErrors({});
     if (!details.tieuDe.trim()) {

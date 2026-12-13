@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import MaterialIcon from "../common/MaterialIcon";
+import UserAvatar from "../common/UserAvatar";
 
 const itemClass =
   "flex w-full items-center gap-space-sm px-space-md py-space-sm rounded-lg text-left bg-transparent border-0 cursor-pointer no-underline hover:no-underline font-body-2 text-body-2 text-on-surface hover:bg-surface-container-low";
@@ -35,7 +36,7 @@ export default function UserMenu() {
         tabIndex={0}
         role="button"
       >
-        {user.hoTen.trim().charAt(0).toUpperCase() || "?"}
+        <UserAvatar name={user.hoTen} src={user.anhNguoiDung} />
       </summary>
       <div className="user-menu-dropdown absolute right-0 top-full w-64 p-space-sm bg-surface-container-lowest rounded-xl shadow-[0_8px_30px_rgba(0,0,0,0.12)] z-50" aria-label="Danh mục tài khoản">
         <div className="px-space-md pt-space-xs pb-space-sm mb-space-xs border-b border-surface-variant">

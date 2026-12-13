@@ -9,6 +9,8 @@ export interface AuthResponse {
   role: string;
   roles?: string[];
   permissions?: string[];
+  /** undefined = phiên đăng nhập cũ, chưa biết; null = chưa có ảnh. */
+  anhNguoiDung?: string | null;
 }
 export interface DangNhapRequest {
   email: string;
@@ -51,6 +53,7 @@ export interface HoSoNguoiDung {
   hoTen: string;
   email: string;
   soDienThoai: string | null;
+  anhNguoiDung?: string | null;
   ngaySinh: string | null; // yyyy-MM-dd
   gioiTinh: string | null; // "Nam" | "Nữ" | "Khác" hoặc giá trị khác do BE trả (vd. chưa xác định)
   tenGianHang?: string | null;
@@ -77,8 +80,40 @@ export interface NguoiDungQuanTri {
   khoaTamDen: string | null;
   roles: string[];
 }
+export type NguoiDungListItem = NguoiDungQuanTri;
+
+export interface QuyenItem {
+  id: number;
+  maChucNang: string;
+  tenChucNang: string;
+  nhom?: string | null;
+  ma?: string;
+  code?: string;
+  ten?: string;
+  nhomQuyen?: string;
+}
+
+export interface VaiTroItem {
+  id: number;
+  ten: string;
+  quyen: string[];
+  tenVaiTro?: string;
+  roleId?: number;
+  maVaiTro?: string;
+  permissions?: Array<{ maChucNang?: string; code?: string }>;
+}
+
+export interface PhanQuyenNguoiDung {
+  id?: number;
+  hoTen: string;
+  email: string;
+  nd?: { id: number; hoTen: string; email: string };
+  vaiTro: string[];
+  quyenRieng: string[];
+  quyen: QuyenItem[];
+}
 export type CapNhatHoSoRequest = Pick<HoSoNguoiDung, "hoTen" | "soDienThoai" | "ngaySinh"> &
-  Partial<Pick<HoSoNguoiDung, "gioiTinh" | "tenGianHang" | "idThanhPho" | "idPhuongXa" | "diaChiChiTiet" | "gioiThieu">>;
+  Partial<Pick<HoSoNguoiDung, "gioiTinh" | "anhNguoiDung" | "tenGianHang" | "idThanhPho" | "idPhuongXa" | "diaChiChiTiet" | "gioiThieu">>;
 export interface PagedResult<T> {
   items: T[];
   totalCount: number;
@@ -88,7 +123,7 @@ export interface PagedResult<T> {
 }
 
 // ---- Bài đăng ----
-export type TrangThaiBaiDang = "ChoDuyet" | "DaDuyet" | "BiTuChoi" | "DaAn" | "DaBan";
+export type TrangThaiBaiDang = "ChoDuyet" | "DaDuyet" | "BiTuChoi" | "DaAn" | "DaBan" | "XoaBai";
 
 export interface BaiDangThuocTinh {
   idThuocTinh: number;
@@ -366,6 +401,7 @@ export interface BaoCao {
   id: number;
   idBaiDang: number;
   tieuDeBaiDang: string;
+  maTinBaiDang: string;
   idNguoiDung: number;
   tenNguoiBaoCao: string;
   noiDung: string | null;

@@ -1,6 +1,6 @@
 import type { FormEvent } from "react";
 import type { DanhMuc } from "../../types";
-import CategorySelect from "../common/CategorySelect";
+import SearchCategorySelect from "./SearchCategorySelect";
 import LocationFields from "../common/LocationFields";
 import PriceRangeFilter from "./PriceRangeFilter";
 
@@ -70,7 +70,7 @@ export default function SearchFilters({
 
       <div className="field">
         <label htmlFor="dm">Danh mục</label>
-        <CategorySelect id="dm" tree={categories} value={idDanhMuc} onChange={onCategoryChange} />
+        <SearchCategorySelect tree={categories} value={idDanhMuc} onChange={onCategoryChange} />
       </div>
 
       <div className="field">

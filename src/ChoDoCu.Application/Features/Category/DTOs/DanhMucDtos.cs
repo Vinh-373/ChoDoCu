@@ -18,3 +18,4 @@ public record ThuocTinhDanhMucResponse(
 
 public record ThuocTinhLuaChonResponse(string GiaTri, string Ten, string? IdGiaTriCha = null);
 public record GanThuocTinhDanhMucRequest(List<int> IdsThuocTinh);
+public record TaoThuocTinhDanhMucRequest(string TenThuocTinh, string KieuDuLieu, bool BatBuoc, List<string>? DanhSachLuaChon = null);

@@ -6,7 +6,6 @@ import PostMediaForm from "../../components/post/PostMediaForm";
 import MaterialIcon from "../../components/common/MaterialIcon";
 import { ErrorBox, Spinner } from "../../components/common/State";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
-import useQuota from "../../hooks/useQuota";
 import { formatDate, formatPrice, TRANG_THAI_BAI_DANG, TRANG_THAI_BAI_DANG_BADGE } from "../../utils/format";
 import { imgSrc, onImgError } from "../../utils/image";
 import usePostEditForm from "./usePostEditForm";
@@ -14,7 +13,6 @@ import usePostEditForm from "./usePostEditForm";
 export default function PostEditPage() {
   const { id } = useParams();
   const form = usePostEditForm(Number(id));
-  const quota = useQuota();
   const [previewOpen, setPreviewOpen] = useState(false);
   useDocumentTitle("Chỉnh sửa tin đăng");
 
@@ -51,18 +49,15 @@ export default function PostEditPage() {
         Lưu ý: Thay đổi giá, tiêu đề, thông số hoặc hình ảnh sẽ khiến tin được kiểm duyệt lại.
       </aside>
 
-      {post.trangThai === "BiTuChoi" && (
-        <aside className="rounded-xl border border-error bg-error-container/50 px-space-lg py-space-md font-body-2 text-body-2 text-on-error-container">
-          <p className="m-0"><strong>Lý do từ chối:</strong> {post.lyDoTuChoi || "Tin đăng chưa được duyệt."}</p>
-          <p className="mb-0 mt-space-xs">Lưu thay đổi sẽ gửi duyệt lại và dùng 1 lượt đăng (còn {quota.loading ? "…" : quota.luotDang} lượt).</p>
-          {quota.error && <p className="mb-0 mt-space-xs font-caption text-caption" role="alert">{quota.error}</p>}
-        </aside>
-      )}
-
-      {post.trangThai === "DaBan" ? (
+      {post.trangThai === "BiTuChoi" || post.trangThai === "DaBan" || post.trangThai === "XoaBai" ? (
         <section className="rounded-xl bg-surface-container-low p-space-lg" role="status">
-          <h2 className="mb-space-xs mt-0 font-headline-3 text-headline-3 text-on-surface">Tin đã bán</h2>
-          <p className="m-0 font-body-2 text-body-2 text-on-surface-variant">Tin đã bán không thể chỉnh sửa.</p>
+          <h2 className="mb-space-xs mt-0 font-headline-3 text-headline-3 text-on-surface">
+            {post.trangThai === "XoaBai" ? "Tin đã xóa" : post.trangThai === "BiTuChoi" ? "Tin bị từ chối" : "Tin đã bán"}
+          </h2>
+          <p className="m-0 font-body-2 text-body-2 text-on-surface-variant">
+            {post.trangThai === "BiTuChoi" && post.lyDoTuChoi ? `Lý do từ chối: ${post.lyDoTuChoi}. ` : ""}
+            Tin ở trạng thái này không thể chỉnh sửa hoặc gửi yêu cầu duyệt lại.
+          </p>
         </section>
       ) : !form.selectedCategory || !form.selectedParent ? (
         form.categories.loading ? <Spinner label="Đang tải danh mục…" /> : (
@@ -141,7 +136,7 @@ export default function PostEditPage() {
         </div>
       )}
 
-      {form.latestSavedLabel && post.trangThai !== "DaBan" && (
+      {form.latestSavedLabel && post.trangThai !== "DaBan" && post.trangThai !== "BiTuChoi" && post.trangThai !== "XoaBai" && (
         <p className="m-0 text-right font-caption text-caption text-on-surface-variant" role="status">{form.latestSavedLabel}</p>
       )}
       {form.formError && form.step !== "media" && (

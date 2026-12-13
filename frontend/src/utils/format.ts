@@ -136,6 +136,7 @@ export const TRANG_THAI_BAI_DANG: Record<string, string> = {
   BiTuChoi: "Bị từ chối",
   DaAn: "Đã ẩn",
   DaBan: "Đã bán",
+  XoaBai: "Đã xóa",
 };
 
 export const TRANG_THAI_BAI_DANG_BADGE: Record<string, { badge: string; dot: string }> = {
@@ -144,4 +145,5 @@ export const TRANG_THAI_BAI_DANG_BADGE: Record<string, { badge: string; dot: str
   BiTuChoi: { badge: "bg-error-container text-on-error-container", dot: "bg-error" },
   DaAn: { badge: "bg-surface-container-high text-on-surface-variant", dot: "bg-outline" },
   DaBan: { badge: "bg-surface-container-high text-on-surface-variant", dot: "bg-outline" },
+  XoaBai: { badge: "bg-error-container text-on-error-container", dot: "bg-error" },
 };

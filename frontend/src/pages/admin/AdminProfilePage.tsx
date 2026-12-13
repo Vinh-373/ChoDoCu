@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { nguoiDungApi } from "../../api/nguoiDung";
+import AvatarEditor from "../../components/account/AvatarEditor";
 import { Card, SectionTitle, TextArea, TextInput } from "../../components/account/FormControls";
 import FormAlert from "../../components/auth/FormAlert";
 import MaterialIcon from "../../components/common/MaterialIcon";
 import { Spinner } from "../../components/common/State";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
+import { useAdminConfirm } from "../../contexts/AdminConfirmContext";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useFetch } from "../../hooks/useFetch";
 import type { HoSoNguoiDung } from "../../types";
@@ -26,6 +28,7 @@ export default function AdminProfilePage() {
   useDocumentTitle("Hồ sơ cá nhân quản trị");
   const { user, updateUser } = useAuth();
   const toast = useToast();
+  const confirm = useAdminConfirm();
   const { data: profile, loading, error } = useFetch(() => nguoiDungApi.layHoSo(), []);
   const [saved, setSaved] = useState<Partial<HoSoNguoiDung>>({});
   const [form, setForm] = useState<AdminProfileForm>(() => fromProfile({ hoTen: user?.hoTen }));
@@ -48,6 +51,7 @@ export default function AdminProfilePage() {
       return;
     }
     setFormError("");
+    if (!await confirm({ title: "Lưu thay đổi hồ sơ?", message: "Thông tin hồ sơ quản trị của bạn sẽ được cập nhật.", confirmLabel: "Lưu thay đổi" })) return;
     setBusy(true);
     try {
       const updated = await nguoiDungApi.capNhatHoSo({
@@ -81,6 +85,7 @@ export default function AdminProfilePage() {
       {error && <FormAlert message={`Chưa tải được hồ sơ từ máy chủ (${error}). Bạn vẫn có thể cập nhật họ tên.`} />}
       <form onSubmit={submit} className="admin-profile-form">
         <Card className="admin-profile-card"><SectionTitle icon="person">Thông tin cá nhân</SectionTitle>
+          <AvatarEditor profile={saved} onSaved={(anhNguoiDung) => setSaved((prev) => ({ ...prev, anhNguoiDung }))} />
           <div className="admin-profile-fields">
             <TextInput id="admin-profile-name" label="Họ và tên" required value={form.hoTen} onChange={(event) => set("hoTen", event.target.value)} autoComplete="name" />
             <TextInput id="admin-profile-phone" label="Số điện thoại" value={saved.soDienThoai ?? ""} readOnly placeholder="Chưa có số điện thoại" />

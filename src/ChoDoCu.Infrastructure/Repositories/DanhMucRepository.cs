@@ -83,6 +83,11 @@ public class DanhMucRepository : Repository<DanhMuc>, IDanhMucRepository
             .OrderBy(x => x.TenThuocTinh)
             .ToListAsync();
 
+    public async Task AddThuocTinhAsync(ThuocTinh thuocTinh)
+    {
+        await _context.ThuocTinhs.AddAsync(thuocTinh);
+    }
+
     public async Task GanThuocTinhAsync(int idDanhMuc, IReadOnlyCollection<int> idsThuocTinh)
     {
         var existing = await _context.DanhMucThuocTinhs

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { phanQuyenApi } from "../../api/quanTri";
 import { useToast } from "../../contexts/ToastContext";
+import { useAdminConfirm } from "../../contexts/AdminConfirmContext";
 import { getErrorMessage } from "../../utils/error";
 import FormAlert from "../auth/FormAlert";
 import { ErrorBox, Spinner } from "../common/State";
@@ -18,6 +19,7 @@ interface Props {
 /** Gán vai trò và quyền riêng cho một người dùng. */
 export default function UserRolesDialog({ idNguoiDung, onClose, onSaved }: Props) {
   const toast = useToast();
+  const confirm = useAdminConfirm();
   const { data, loading, error, reload } = useFetch(async () => {
     if (idNguoiDung == null) return null;
     const [nd, vaiTro, quyen] = await Promise.all([phanQuyenApi.nguoiDung(idNguoiDung), phanQuyenApi.vaiTro(), phanQuyenApi.quyen()]);
@@ -53,6 +55,7 @@ export default function UserRolesDialog({ idNguoiDung, onClose, onSaved }: Props
 
   const save = async () => {
     setErr("");
+    if (!await confirm({ title: "Lưu thay đổi phân quyền?", message: `Vai trò và quyền riêng của ${data?.nd.hoTen ?? "người dùng"} sẽ được cập nhật.`, confirmLabel: "Lưu phân quyền" })) return;
     setBusy(true);
     try {
       await phanQuyenApi.capNhatNguoiDung(idNguoiDung, { vaiTro: roles, quyenRieng: rieng });

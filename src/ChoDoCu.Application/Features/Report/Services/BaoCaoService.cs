@@ -57,5 +57,5 @@ public class BaoCaoService : IBaoCaoService
     }
 
     private static BaoCaoResponse ToResponse(BaoCao b) => new(
-        b.Id, b.IdBaiDang, b.BaiDang.TieuDe, b.IdNguoiDung, b.NguoiDung.HoTen, b.NoiDung, b.NgayTao, b.TrangThai);
+        b.Id, b.IdBaiDang, b.BaiDang.TieuDe, b.BaiDang.MaTin, b.IdNguoiDung, b.NguoiDung.HoTen, b.NoiDung, b.NgayTao, b.TrangThai);
 }

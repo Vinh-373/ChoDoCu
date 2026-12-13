@@ -345,7 +345,8 @@ public class AuthService : IAuthService
             nd.Email ?? string.Empty,
             roles.FirstOrDefault() ?? AppRoles.User,
             roles,
-            permissions);
+            permissions,
+            nd.AnhNguoiDung);
     }
 
     /// <summary>

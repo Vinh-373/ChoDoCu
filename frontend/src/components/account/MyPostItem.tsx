@@ -11,6 +11,7 @@ const STATUS_VIEW: Record<TrangThaiBaiDang, { label: string; badge: string; dot:
   BiTuChoi: { label: "Bị từ chối", badge: "bg-error-container text-on-error-container", dot: "bg-error" },
   DaAn: { label: "Đã ẩn", badge: "bg-surface-container-high text-on-surface-variant", dot: "bg-outline" },
   DaBan: { label: "Đã bán", badge: "bg-surface-container-high text-on-surface-variant", dot: "bg-outline" },
+  XoaBai: { label: "Đã xóa", badge: "bg-error-container text-on-error-container", dot: "bg-error" },
 };
 
 const actionClass = "inline-flex items-center gap-space-xs h-8 px-space-md rounded-lg border-0 cursor-pointer no-underline hover:no-underline font-caption-bold text-caption-bold transition-colors disabled:opacity-60 disabled:cursor-not-allowed";
@@ -27,7 +28,9 @@ export default function MyPostItem({ post, categoryLabel, busy, onAction }: Prop
   const status = STATUS_VIEW[post.trangThai];
   const rejected = post.trangThai === "BiTuChoi";
   const accent = post.trangThai === "ChoDuyet" ? "border-l-4 border-tertiary-container" : rejected ? "border-l-4 border-error" : "";
-  const edit = <Link to={`/bai-dang/${post.id}/sua`} className={quietAction}><MaterialIcon name="edit" size={16} /> Sửa tin</Link>;
+  const edit = post.trangThai !== "BiTuChoi" && post.trangThai !== "XoaBai"
+    ? <Link to={`/bai-dang/${post.id}/sua`} className={quietAction}><MaterialIcon name="edit" size={16} /> Sửa tin</Link>
+    : null;
 
   return (
     <article className={`bg-surface-container-lowest rounded-xl shadow-[0_2px_12px_rgba(0,0,0,0.05)] p-space-md flex gap-space-md ${accent}`}>

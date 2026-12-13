@@ -71,10 +71,10 @@ export default function ServiceHistory({ items }: { items: LichSuMuaDichVu[] }) 
                 const latestPayment = item.thanhToans[0];
                 return (
                   <tr key={item.idMuaDichVu}>
-                    <td className="service-history-id">#{item.idMuaDichVu}</td>
-                    <td><strong>{item.tenDichVu}</strong><small>Mã gói: {item.idDichVu}</small></td>
-                    <td>{dateLabel(item.ngayMua)}<small>{item.ngayHetHan ? `Hết hạn: ${dateLabel(item.ngayHetHan)}` : `${item.thoiGianDichVu} ngày`}</small></td>
-                    <td>
+                    <td className="service-history-id" data-label="Mã giao dịch">#{item.idMuaDichVu}</td>
+                    <td data-label="Gói dịch vụ"><strong>{item.tenDichVu}</strong><small>Mã gói: {item.idDichVu}</small></td>
+                    <td data-label="Thời gian & hạn dùng">{dateLabel(item.ngayMua)}<small>{item.ngayHetHan ? `Hết hạn: ${dateLabel(item.ngayHetHan)}` : `${item.thoiGianDichVu} ngày`}</small></td>
+                    <td data-label="Quyền lợi">
                       {item.trangThai === "ThanhCong" ? (
                         <>
                           <span>Đã nhận {item.luotDang} lượt đăng · {item.luotDay} lượt đẩy</span>
@@ -82,8 +82,8 @@ export default function ServiceHistory({ items }: { items: LichSuMuaDichVu[] }) 
                         </>
                       ) : `${item.thoiGianDichVu} ngày ưu tiên`}
                     </td>
-                    <td className="service-history-amount">{formatPrice(item.gia)}</td>
-                    <td><span className={`service-payment-status ${latestPayment?.trangThai === "ThanhCong" ? "is-success" : latestPayment?.trangThai === "ThatBai" ? "is-failed" : ""}`}>
+                    <td className="service-history-amount" data-label="Số tiền">{formatPrice(item.gia)}</td>
+                    <td data-label="Thanh toán"><span className={`service-payment-status ${latestPayment?.trangThai === "ThanhCong" ? "is-success" : latestPayment?.trangThai === "ThatBai" ? "is-failed" : ""}`}>
                       {paymentLabel(latestPayment?.trangThai ?? item.trangThai)}
                     </span></td>
                   </tr>

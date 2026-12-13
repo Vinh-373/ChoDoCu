@@ -18,7 +18,8 @@ import type { BaiDangCuaToiResponse, DanhMuc, PagedResult, ThongKeBaiDangRespons
 import { getErrorMessage } from "../../utils/error";
 
 const PAGE_SIZE = 5;
-const STATUSES: TrangThaiBaiDang[] = ["DaDuyet", "ChoDuyet", "DaAn", "BiTuChoi", "DaBan"];
+type UserPostStatus = Exclude<TrangThaiBaiDang, "DaBan">;
+const STATUSES: UserPostStatus[] = ["DaDuyet", "ChoDuyet", "DaAn", "BiTuChoi", "XoaBai"];
 const SORTS: PostSort[] = ["moiNhat", "cuNhat", "giaTang", "giaGiam", "xemNhieu"];
 const CONFIRM_ACTIONS: Partial<Record<PostAction, { title: string; message: string; confirmLabel: string }>> = {
   an: { title: "Ẩn tin đăng?", message: "Tin sẽ không còn hiển thị với người mua.", confirmLabel: "Ẩn tin" },
@@ -28,7 +29,7 @@ const CONFIRM_ACTIONS: Partial<Record<PostAction, { title: string; message: stri
 };
 
 function getTab(value: string | null): PostTabKey {
-  return value && STATUSES.includes(value as TrangThaiBaiDang) ? value as TrangThaiBaiDang : "all";
+  return value && STATUSES.includes(value as UserPostStatus) ? value as UserPostStatus : "all";
 }
 
 function getSort(value: string | null): PostSort {
@@ -159,7 +160,7 @@ export default function MyPosts() {
       ChoDuyet: countByStatus.get("ChoDuyet") ?? 0,
       DaAn: countByStatus.get("DaAn") ?? 0,
       BiTuChoi: countByStatus.get("BiTuChoi") ?? 0,
-      DaBan: countByStatus.get("DaBan") ?? 0,
+      XoaBai: countByStatus.get("XoaBai") ?? 0,
     };
   }, [stats]);
   const labels = useMemo(() => categoryLabels(categories.data ?? []), [categories.data]);

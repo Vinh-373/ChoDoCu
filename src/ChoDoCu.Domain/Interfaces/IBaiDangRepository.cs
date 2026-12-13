@@ -59,7 +59,8 @@ public interface IBaiDangRepository : IRepository<BaiDang>
 
     Task<TProjection?> GetChiTietProjectionAsync<TProjection>(
         int id,
-        Expression<Func<BaiDang, TProjection>> selector);
+        Expression<Func<BaiDang, TProjection>> selector,
+        bool includeDeleted = false);
 
     Task<IReadOnlyList<HinhAnhBaiDang>> GetHinhAnhChiTietAsync(int id);
 

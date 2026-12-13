@@ -4,6 +4,12 @@ import type { CapNhatHoSoRequest, HoSoNguoiDung, NguoiDungQuanTri, PagedResult }
 export const nguoiDungApi = {
   layHoSo: () => client.get<HoSoNguoiDung>("/nguoi-dung/me").then((r) => r.data),
   capNhatHoSo: (data: CapNhatHoSoRequest) => client.put<HoSoNguoiDung>("/nguoi-dung/me", data).then((r) => r.data),
+  /** Tải ảnh lên kho ảnh, trả về URL; phải gọi capNhatHoSo để gắn vào tài khoản. */
+  taiAnhDaiDien: (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    return client.post<{ imageUrl: string }>("/upload/image?type=avatars", formData).then((r) => r.data.imageUrl);
+  },
   danhSachQuanTri: (params: { keyword?: string; trangThai?: string; role?: string; page?: number; pageSize?: number }) =>
     client.get<PagedResult<NguoiDungQuanTri>>("/nguoi-dung", { params }).then((r) => r.data),
   khoa: (id: number) => client.put(`/nguoi-dung/${id}/khoa`).then(() => undefined),

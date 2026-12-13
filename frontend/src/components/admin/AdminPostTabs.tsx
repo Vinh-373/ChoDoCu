@@ -8,24 +8,17 @@ interface Props {
   onChange: (value: AdminPostTab) => void;
 }
 
-const TABS: { key: "all" | "ChoDuyet" | "DaDuyet" | "BiTuChoi" | "archived"; label: string }[] = [
+const TABS: { key: "all" | "ChoDuyet" | "DaDuyet" | "BiTuChoi" | "XoaBai" | "archived"; label: string }[] = [
   { key: "all", label: "Tất cả" },
   { key: "ChoDuyet", label: "Chờ duyệt" },
   { key: "DaDuyet", label: "Đã duyệt" },
   { key: "BiTuChoi", label: "Bị từ chối" },
   { key: "archived", label: "Đã ẩn " },
+  { key: "XoaBai", label: "Đã xóa" },
 ];
 
 export default function AdminPostTabs({ value, stats, onChange }: Props) {
   const archived = value === "DaAn" || value === "DaBan";
-  const countByTab: Record<(typeof TABS)[number]["key"], number> = {
-    all: stats?.tongSo ?? 0,
-    ChoDuyet: stats?.choDuyet ?? 0,
-    DaDuyet: stats?.daDuyet ?? 0,
-    BiTuChoi: stats?.biTuChoi ?? 0,
-    archived: (stats?.daAn ?? 0) + (stats?.daBan ?? 0),
-  };
-
   return (
     <div>
       <div role="tablist" aria-label="Lọc tin theo trạng thái" className="flex gap-space-lg overflow-x-auto border-b border-surface-variant">

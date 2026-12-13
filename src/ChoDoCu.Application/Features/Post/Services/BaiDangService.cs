@@ -112,6 +112,8 @@ public class BaiDangService : IBaiDangService
         await _uow.ExecuteInTransactionAsync(async () =>
         {
             var baiDang = await GetBaiDangCuaNguoiDungAsync(id, idNguoiDung);
+            if (baiDang.TrangThai is TrangThaiBaiDang.BiTuChoi or TrangThaiBaiDang.XoaBai)
+                throw new DomainException("Không thể sửa hoặc gửi duyệt lại bài đã bị từ chối hoặc đã xóa.");
             if (baiDang.TrangThai == TrangThaiBaiDang.DaBan)
                 throw new DomainException("Không thể sửa tin đã bán.");
 
@@ -194,8 +196,17 @@ public class BaiDangService : IBaiDangService
     public Task HuyDangAsync(int id, int idNguoiDung) =>
         XoaCuaNguoiDungAsync(id, idNguoiDung, chiChoHuyTinChoDuyet: true);
 
-    public Task XoaAsync(int id, int idNguoiDung) =>
-        XoaCuaNguoiDungAsync(id, idNguoiDung, chiChoHuyTinChoDuyet: false);
+    public async Task XoaAsync(int id, int idNguoiDung)
+    {
+        await _uow.ExecuteInTransactionAsync(async () =>
+        {
+            var baiDang = await GetBaiDangCuaNguoiDungAsync(id, idNguoiDung);
+            baiDang.TrangThai = TrangThaiBaiDang.XoaBai;
+            baiDang.NgayCapNhat = DateTime.Now;
+            await _uow.SaveChangesAsync();
+            return true;
+        });
+    }
 
     private async Task<BaiDangInput> ChuanBiDuLieuAsync(TaoBaiDangRequest request)
     {
@@ -448,7 +459,7 @@ public class BaiDangService : IBaiDangService
             b.NgayDayTin,
             b.NguoiDung.MuaDichVus.Any(m =>
                 m.TrangThai == TrangThaiThanhToan.ThanhCong
-                && m.NgayHetHan > DateTime.Now)))
+                && m.NgayHetHan > DateTime.Now)), laAdmin)
             ?? throw new NotFoundException(nameof(BaiDang), id);
 
         // Bài chưa duyệt / bị từ chối chỉ chủ bài hoặc Admin được xem
@@ -847,6 +858,17 @@ public async Task CapNhatTrangThaiQuanTriAsync(int id, TrangThaiBaiDang trangTha
     if (trangThai == TrangThaiBaiDang.DaBan
         && baiDang.TrangThai is not (TrangThaiBaiDang.DaDuyet or TrangThaiBaiDang.DaAn))
         throw new DomainException("Chỉ bài đã duyệt hoặc đang ẩn mới có thể chuyển sang đã bán.");
+
+    if (trangThai == TrangThaiBaiDang.XoaBai)
+    {
+        if (baiDang.TrangThai is not (TrangThaiBaiDang.DaDuyet or TrangThaiBaiDang.DaAn))
+            throw new DomainException("Chỉ bài đang hiển thị hoặc đang ẩn mới có thể xóa.");
+
+        baiDang.TrangThai = TrangThaiBaiDang.XoaBai;
+        baiDang.NgayCapNhat = DateTime.Now;
+        await _uow.SaveChangesAsync();
+        return;
+    }
 
     baiDang.TrangThai = trangThai;
     baiDang.LyDoTuChoi = trangThai == TrangThaiBaiDang.BiTuChoi ? lyDo!.Trim() : null;

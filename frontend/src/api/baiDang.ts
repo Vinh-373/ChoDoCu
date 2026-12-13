@@ -61,7 +61,10 @@ export const baiDangApi = {
   quanTri: (params: BaiDangQuanTriParams = {}) =>
     client.get<PagedResult<BaiDangQuanTriResponse>>("/bai-dang/quan-tri", { params }).then((r) => r.data),
   thongKeQuanTri: () =>
-    client.get<ThongKeQuanTriResponse>("/bai-dang/quan-tri/thong-ke").then((r) => r.data),
+    client.get<ThongKeQuanTriResponse>("/bai-dang/quan-tri/thong-ke", {
+      params: { _refresh: Date.now() },
+      headers: { "Cache-Control": "no-cache, no-store", Pragma: "no-cache" },
+    }).then((r) => r.data),
   daBan: (id: number) => client.put(`/bai-dang/${id}/da-ban`).then(() => undefined),
   huyDang: (id: number) => client.put(`/bai-dang/${id}/huy-dang`).then(() => undefined),
   xoa: (id: number) => client.delete(`/bai-dang/${id}`).then(() => undefined),
