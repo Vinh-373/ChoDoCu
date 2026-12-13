@@ -16,17 +16,23 @@ export default function AdminBanners() {
   const { data, loading, error, reload } = useFetch(() => bannerApi.danhSachQuanTri(), []);
   const [file, setFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState("");
-  const [url, setUrl] = useState("");
-  const [pos, setPos] = useState("");
+  const [pos, setPos] = useState("TrangChu");
   const [busy, setBusy] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const bannerPositions = [
+    { value: "TrangChu", label: "Trang chủ" },
+    { value: "Sidebar", label: "Thanh bên" },
+  ];
 
-  // Chọn banner có thật từ thư viện để làm ảnh nền preview; nếu đang nhập URL mới thì xem thử URL nháp.
+  // Mặc định preview banner đang kích hoạt để admin nhìn thấy đúng banner client đang dùng.
   const selectedBanner = useMemo(
-    () => data?.find((banner) => banner.id === selectedId) ?? data?.[0] ?? null,
+    () => data?.find((banner) => banner.id === selectedId)
+      ?? data?.find((banner) => banner.trangThai === "HoatDong")
+      ?? data?.[0]
+      ?? null,
     [data, selectedId],
   );
-  const previewImage = filePreview || url.trim() || selectedBanner?.hinhAnh || null;
+  const previewImage = filePreview || (selectedBanner ? imgSrc(selectedBanner.hinhAnh) : null);
 
   useEffect(() => {
     if (!file) {
@@ -41,17 +47,16 @@ export default function AdminBanners() {
   // API hiện chỉ hỗ trợ tạo banner với URL ảnh và vị trí; các thao tác trạng thái/lịch chạy không có endpoint.
   const add = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!file && !url.trim()) {
-      toast("Vui lòng chọn ảnh hoặc nhập URL ảnh.", "error");
+    if (!file) {
+      toast("Vui lòng chọn ảnh banner từ máy.", "error");
       return;
     }
     setBusy(true);
     try {
-      const hinhAnh = file ? await bannerApi.taiAnh(file) : url.trim();
+      const hinhAnh = await bannerApi.taiAnh(file);
       await bannerApi.tao({ hinhAnh, viTri: pos.trim() || null });
       toast("Đã thêm banner.", "ok");
       setFile(null);
-      setUrl("");
       setPos("");
       reload();
     } catch (err) {
@@ -97,7 +102,7 @@ export default function AdminBanners() {
           <p className="admin-banner-subtitle">Theo dõi ảnh banner trên sàn và quản lý danh sách hình ảnh hiển thị.</p>
         </div>
         <div className="admin-banner-heading-actions">
-          <button type="button" className="btn btn-secondary" onClick={() => scrollTo("admin-banner-preview")}><Icon name="image" size={16} /> Xem trước</button>
+          <button type="button" className="btn btn-secondary" onClick={() => window.open("/", "_blank", "noopener,noreferrer")}><Icon name="image" size={16} /> Xem trang client</button>
           <button type="button" className="btn" onClick={() => scrollTo("admin-banner-form")}><Icon name="plus" size={16} /> Thêm banner mới</button>
         </div>
       </div>
@@ -116,7 +121,7 @@ export default function AdminBanners() {
             <span className="admin-banner-live-cta">Khám phá ngay <Icon name="right" size={14} /></span>
           </div>
           {!previewImage && <div className="admin-banner-no-image"><Icon name="image" size={25} />Chưa có ảnh banner để xem trước</div>}
-          <span className="admin-banner-preview-position">Vị trí: {url.trim() ? (pos.trim() || "chưa đặt") : (selectedBanner?.viTri || "chưa xác định")}</span>
+          <span className="admin-banner-preview-position">Vị trí: {file ? (pos.trim() || "chưa đặt") : (selectedBanner?.viTri || "chưa xác định")}</span>
         </div>
         <div className="admin-banner-preview-note"><Icon name="info" size={14} /> Ảnh preview là dữ liệu thật nếu đã có banner; nội dung chữ phủ lên ảnh là minh họa, cần mở rộng API/DTO nếu muốn lưu nội dung quảng cáo.</div>
       </section>
@@ -139,7 +144,7 @@ export default function AdminBanners() {
           </div>
           <form onSubmit={add}>
             <label className="admin-banner-upload" htmlFor="admin-banner-file">
-              {filePreview ? <img src={filePreview} alt="Xem thử ảnh banner mới" /> : url.trim() ? <img src={imgSrc(url)} alt="Xem thử ảnh banner mới" /> : <span className="admin-banner-upload-icon"><Icon name="image" size={24} /></span>}
+              {filePreview ? <img src={filePreview} alt="Xem thử ảnh banner mới" /> : <span className="admin-banner-upload-icon"><Icon name="image" size={24} /></span>}
               <strong>{file ? file.name : "Chọn ảnh banner từ máy"}</strong>
               <span>{file ? `${Math.max(1, Math.round(file.size / 1024))} KB` : "Nhấn để chọn JPG, PNG hoặc WebP"}</span>
               <em>Tối đa 5 MB</em>
@@ -149,18 +154,32 @@ export default function AdminBanners() {
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={(event) => {
-                  setFile(event.target.files?.[0] ?? null);
-                  if (event.target.files?.[0]) setUrl("");
+                  const selected = event.target.files?.[0] ?? null;
+                  if (!selected) {
+                    setFile(null);
+                    return;
+                  }
+                  if (!["image/jpeg", "image/png", "image/webp"].includes(selected.type)) {
+                    toast("Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.", "error");
+                    event.target.value = "";
+                    return;
+                  }
+                  if (selected.size > 5 * 1024 * 1024) {
+                    toast("Ảnh không được vượt quá 5 MB.", "error");
+                    event.target.value = "";
+                    return;
+                  }
+                  setFile(selected);
                 }}
               />
             </label>
             <div className="admin-banner-field">
-              <label htmlFor="admin-banner-url">Hoặc đường dẫn ảnh công khai</label>
-              <input id="admin-banner-url" type="url" value={url} onChange={(event) => { setUrl(event.target.value); if (event.target.value) setFile(null); }} placeholder="Ví dụ: https://example.com/banner.jpg" />
-            </div>
-            <div className="admin-banner-field">
               <label htmlFor="admin-banner-position">Vị trí hiển thị</label>
-              <input id="admin-banner-position" value={pos} onChange={(event) => setPos(event.target.value)} placeholder="Ví dụ: TrangChu" />
+              <select id="admin-banner-position" value={pos} onChange={(event) => setPos(event.target.value)}>
+                {bannerPositions.map((position) => (
+                  <option key={position.value} value={position.value}>{position.label}</option>
+                ))}
+              </select>
             </div>
             <div className="admin-banner-form-note"><Icon name="info" size={14} /> Banner mới được kích hoạt ngay. API chưa có trường lịch chạy, liên kết đích hoặc tiêu đề banner.</div>
             <button className="btn admin-banner-submit" disabled={busy}><Icon name="plus" size={16} /> {busy ? "Đang thêm banner..." : "Thêm banner vào danh sách"}</button>
@@ -173,7 +192,7 @@ export default function AdminBanners() {
             <h2><Icon name="grid" size={17} /> Thư viện banner</h2>
             <span className="admin-banner-muted">{data?.length ?? 0} banner</span>
           </div>
-          {loading ? <AdminSkeleton variant="content" label="Đang tải danh sách banner" /> : error ? <ErrorBox message={error} onRetry={reload} /> : !data?.length ? <Empty title="Chưa có banner"><span>Thêm một URL ảnh để bắt đầu tạo thư viện banner.</span></Empty> : (
+          {loading ? <AdminSkeleton variant="content" label="Đang tải danh sách banner" /> : error ? <ErrorBox message={error} onRetry={reload} /> : !data?.length ? <Empty title="Chưa có banner"><span>Tải ảnh từ máy để bắt đầu tạo thư viện banner.</span></Empty> : (
             <div className="admin-banner-list">
               {data.map((banner) => (
                 <article className={`admin-banner-item ${selectedBanner?.id === banner.id ? "is-selected" : ""}`} key={banner.id}>

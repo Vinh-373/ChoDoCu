@@ -77,6 +77,38 @@ export interface NguoiDungQuanTri {
   khoaTamDen: string | null;
   roles: string[];
 }
+export type NguoiDungListItem = NguoiDungQuanTri;
+
+export interface QuyenItem {
+  id: number;
+  maChucNang: string;
+  tenChucNang: string;
+  nhom?: string | null;
+  ma?: string;
+  code?: string;
+  ten?: string;
+  nhomQuyen?: string;
+}
+
+export interface VaiTroItem {
+  id: number;
+  ten: string;
+  quyen: string[];
+  tenVaiTro?: string;
+  roleId?: number;
+  maVaiTro?: string;
+  permissions?: Array<{ maChucNang?: string; code?: string }>;
+}
+
+export interface PhanQuyenNguoiDung {
+  id?: number;
+  hoTen: string;
+  email: string;
+  nd?: { id: number; hoTen: string; email: string };
+  vaiTro: string[];
+  quyenRieng: string[];
+  quyen: QuyenItem[];
+}
 export type CapNhatHoSoRequest = Pick<HoSoNguoiDung, "hoTen" | "soDienThoai" | "ngaySinh"> &
   Partial<Pick<HoSoNguoiDung, "gioiTinh" | "tenGianHang" | "idThanhPho" | "idPhuongXa" | "diaChiChiTiet" | "gioiThieu">>;
 export interface PagedResult<T> {

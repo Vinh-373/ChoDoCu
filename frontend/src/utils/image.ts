@@ -6,7 +6,19 @@ export const PLACEHOLDER =
   );
 
 export function imgSrc(url?: string | null): string {
-  return url && url.trim() ? url : PLACEHOLDER;
+  if (!url?.trim()) return PLACEHOLDER;
+  const value = url.trim();
+  if (!value.startsWith("/")) return value;
+
+  const apiUrl = import.meta.env.VITE_API_URL as string | undefined;
+  if (!apiUrl) return value;
+
+  try {
+    const api = new URL(apiUrl, window.location.origin);
+    return `${api.origin}${value}`;
+  } catch {
+    return value;
+  }
 }
 
 export function onImgError(e: { currentTarget: HTMLImageElement }) {
