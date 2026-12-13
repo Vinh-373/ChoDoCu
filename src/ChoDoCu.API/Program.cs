@@ -110,10 +110,10 @@ builder.Services.AddScoped<IChatNotifier, ChatNotifier>();
 var app = builder.Build();
 
 // ===== Migrate + seed dữ liệu mẫu =====
-if (app.Environment.IsDevelopment())
-{
-    await DbSeeder.SeedAsync(app.Services);
-}
+// if (app.Environment.IsDevelopment())
+// {
+//     await DbSeeder.SeedAsync(app.Services);
+// }
 
 // ===== Pipeline =====
 app.UseExceptionHandling();   // đầu tiên để bọc toàn bộ phía sau
