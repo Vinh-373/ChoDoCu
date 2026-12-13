@@ -36,11 +36,43 @@ export default function AdminUsers() {
     }),
     [query, status, role, page],
   );
+  const pageItems = data?.items ?? [];
+  const activeCount = pageItems.filter((item) => item.trangThai === "HoatDong").length;
+  const lockedCount = pageItems.filter((item) => item.trangThai === "Khoa").length;
+  const recentCount = pageItems.filter((item) => {
+    const created = new Date(item.ngayTao);
+    if (Number.isNaN(created.getTime())) return false;
+    const age = Date.now() - created.getTime();
+    return age >= 0 && age <= 30 * 24 * 60 * 60 * 1000;
+  }).length;
 
   const search = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setPage(1);
     setQuery(keyword.trim());
+  };
+
+  const exportExcel = () => {
+    if (!data) return;
+    const rows = [
+      ["Mã người dùng", "Tên người dùng", "Email", "Số điện thoại", "Vai trò", "Ngày tham gia", "Trạng thái"],
+      ...data.items.map((item) => [
+        `#${item.id}`,
+        item.hoTen,
+        item.email,
+        item.soDienThoai,
+        item.roles.join(", ") || "User",
+        formatDateTime(item.ngayTao),
+        item.trangThai === "Khoa" ? "Đã khóa" : "Hoạt động",
+      ]),
+    ];
+    const csv = "\ufeff" + rows.map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "danh-sach-nguoi-dung.csv";
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const toggleLock = async (id: number, isLocked: boolean, name: string) => {
@@ -66,36 +98,56 @@ export default function AdminUsers() {
   return (
 
     <div className="admin-record-page">
-      <header className="admin-record-heading">
+      <header className="flex flex-wrap items-start justify-between gap-space-lg">
         <div>
-        <span className="admin-record-kicker">QUẢN TRỊ HỆ THỐNG · TÀI KHOẢN</span>
-        <h1 className="admin-page-title">Quản lý người dùng</h1>
-        <p>Tìm kiếm tài khoản, theo dõi trạng thái và quản lý quyền truy cập.</p>
+          <span className="admin-record-kicker">QUẢN TRỊ HỆ THỐNG</span>
+          <h1 className="admin-page-title">Quản lý người dùng hệ thống</h1>
+          <p>Quản lý hồ sơ thành viên, trạng thái tài khoản và xử lý vi phạm của người dùng.</p>
         </div>
-        {data && <span className="admin-record-count">{data.totalCount.toLocaleString("vi-VN")} người dùng</span>}
+        <div className="admin-record-heading-actions">
+          <button type="button" className="btn btn-sm admin-refresh-button" onClick={exportExcel} disabled={!data || data.items.length === 0}>
+            <Icon name="download" size={15} /> Xuất Excel
+          </button>
+          <button type="button" className="btn btn-sm admin-refresh-button" onClick={reload}>
+            <span className={loading ? "admin-refresh-icon is-spinning" : "admin-refresh-icon"}><Icon name="refresh" size={15} /></span>
+            {loading ? "Đang tải…" : "Làm mới dữ liệu"}
+          </button>
+        </div>
       </header>
 
-      <form className="admin-record-toolbar" onSubmit={search}>
-        <label className="admin-record-search">
-        <Icon name="search" size={17} />
+      {data && (
+        <section className="admin-record-stat-grid" aria-label="Tổng quan người dùng">
+          <article className="admin-record-stat admin-post-stat admin-post-stat-0"><div><span>TỔNG NGƯỜI DÙNG</span><strong>{data.totalCount.toLocaleString("vi-VN")}</strong><small>Toàn bộ tài khoản trong hệ thống</small></div><Icon name="user" size={18}/></article>
+          <article className="admin-record-stat admin-post-stat admin-post-stat-1"><div><span>ĐANG HOẠT ĐỘNG</span><strong>{activeCount}</strong><small>Tài khoản hoạt động trên trang này</small></div><Icon name="check" size={18}/></article>
+          <article className="admin-record-stat admin-post-stat admin-post-stat-2"><div><span>TẠM KHÓA / VI PHẠM</span><strong>{lockedCount}</strong><small>Tài khoản bị khóa trên trang này</small></div><Icon name="x" size={18}/></article>
+          <article className="admin-record-stat admin-post-stat admin-post-stat-3"><div><span>MỚI TRONG 30 NGÀY</span><strong>{recentCount}</strong><small>Tài khoản mới trên trang này</small></div><Icon name="user" size={18}/></article>
+        </section>
+      )}
+
+      <form className="admin-post-filters admin-record-toolbar" onSubmit={search}>
+        <label className="admin-record-search" htmlFor="admin-user-search">
+        <span className="admin-post-filter-label">Tìm người dùng</span>
+        <span className="admin-record-search-control"><Icon name="search" size={17} />
         <span className="sr-only">Tìm theo tên, email hoặc số điện thoại</span>
         <input
+          id="admin-user-search"
           aria-label="Tìm theo tên, email hoặc số điện thoại"
           placeholder="Tìm tên, email hoặc số điện thoại..."
           value={keyword}
           onChange={(event) => setKeyword(event.target.value)}
         />
+        </span>
         </label>
-        <label className="admin-record-filter">
-        <span className="sr-only">Lọc theo trạng thái</span>
+        <label className="admin-record-filter text-caption-bold text-on-surface-variant">
+        <span className="admin-post-filter-label">Trạng thái</span>
         <select aria-label="Lọc theo trạng thái" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
           <option value="">Mọi trạng thái</option>
           <option value="HoatDong">Hoạt động</option>
           <option value="Khoa">Đã khóa</option>
         </select>
         </label>
-        <label className="admin-record-filter">
-        <span className="sr-only">Lọc theo vai trò</span>
+        <label className="admin-record-filter text-caption-bold text-on-surface-variant">
+        <span className="admin-post-filter-label">Vai trò</span>
         <select aria-label="Lọc theo vai trò" value={role} onChange={(event) => { setRole(event.target.value); setPage(1); }}>
           <option value="">Mọi vai trò</option>
           <option value="User">Người dùng</option>
@@ -116,8 +168,8 @@ export default function AdminUsers() {
         ) : (
         <>
           <div className="table-wrap admin-record-table-wrap">
-            <table className="admin-record-table">
-              <thead>
+            <table className="admin-record-table admin-record-table-grid">
+              <thead className="admin-post-table-head">
                 <tr><th>NGƯỜI DÙNG</th><th>EMAIL</th><th>SỐ ĐIỆN THOẠI</th><th>VAI TRÒ</th><th>NGÀY THAM GIA</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr>
               </thead>
               <tbody>
