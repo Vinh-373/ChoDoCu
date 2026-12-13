@@ -398,6 +398,7 @@ export interface BaoCao {
   id: number;
   idBaiDang: number;
   tieuDeBaiDang: string;
+  maTinBaiDang: string;
   idNguoiDung: number;
   tenNguoiBaoCao: string;
   noiDung: string | null;

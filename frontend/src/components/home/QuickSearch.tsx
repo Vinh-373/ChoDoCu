@@ -29,7 +29,7 @@ export default function QuickSearch() {
     if (keyword.trim()) params.set("q", keyword.trim());
     if (thanhPho) params.set("thanhPho", thanhPho);
     const s = params.toString();
-    navigate(s ? `/tim-kiem?${s}` : "/tim-kiem");
+    navigate(s ? `/tim-kiem?${s}` : "/tim-kiem", { state: { searchOrigin: "home-quick-search" } });
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();

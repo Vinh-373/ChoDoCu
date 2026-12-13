@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { nguoiDungApi } from "../../api/nguoiDung";
 import Icon from "../../components/common/Icon";
 import Pagination from "../../components/common/Pagination";
@@ -13,7 +13,7 @@ import { useFetch } from "../../hooks/useFetch";
 import { formatDateTime } from "../../utils/format";
 import { getErrorMessage } from "../../utils/error";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 12;
 
 export default function AdminUsers() {
   useDocumentTitle("Quản lý người dùng");
@@ -26,6 +26,8 @@ export default function AdminUsers() {
   const [role, setRole] = useState("");
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [refreshSkeleton, setRefreshSkeleton] = useState(false);
+  const refreshStartedAt = useRef(0);
   const { data, loading, error, reload } = useFetch(
     () => nguoiDungApi.danhSachQuanTri({
       keyword: query || undefined,
@@ -36,6 +38,19 @@ export default function AdminUsers() {
     }),
     [query, status, role, page],
   );
+  const refreshUsers = () => {
+    refreshStartedAt.current = Date.now();
+    setRefreshSkeleton(true);
+    reload();
+  };
+
+  useEffect(() => {
+    if (!refreshSkeleton || loading) return;
+    const delay = Math.max(0, 500 - (Date.now() - refreshStartedAt.current));
+    const timer = window.setTimeout(() => setRefreshSkeleton(false), delay);
+    return () => window.clearTimeout(timer);
+  }, [loading, refreshSkeleton]);
+
   const pageItems = data?.items ?? [];
   const activeCount = pageItems.filter((item) => item.trangThai === "HoatDong").length;
   const lockedCount = pageItems.filter((item) => item.trangThai === "Khoa").length;
@@ -95,6 +110,10 @@ export default function AdminUsers() {
     }
   };
 
+  if (loading || refreshSkeleton) {
+    return <div className="admin-record-page"><AdminSkeleton variant="users" label="Đang tải trang quản lý người dùng" /></div>;
+  }
+
   return (
 
     <div className="admin-record-page">
@@ -108,7 +127,7 @@ export default function AdminUsers() {
           <button type="button" className="btn btn-sm admin-refresh-button" onClick={exportExcel} disabled={!data || data.items.length === 0}>
             <Icon name="download" size={15} /> Xuất Excel
           </button>
-          <button type="button" className="btn btn-sm admin-refresh-button" onClick={reload}>
+          <button type="button" className="btn btn-sm admin-refresh-button" onClick={refreshUsers}>
             <span className={loading ? "admin-refresh-icon is-spinning" : "admin-refresh-icon"}><Icon name="refresh" size={15} /></span>
             {loading ? "Đang tải…" : "Làm mới dữ liệu"}
           </button>
@@ -159,9 +178,7 @@ export default function AdminUsers() {
       </form>
 
       <section className="admin-record-table-card" aria-label="Danh sách người dùng">
-        {loading ? (
-        <AdminSkeleton variant="table" label="Đang tải danh sách người dùng" />
-        ) : error ? (
+        {error ? (
         <ErrorBox message={error} onRetry={reload} />
         ) : !data || data.items.length === 0 ? (
         <Empty title="Không tìm thấy người dùng" />

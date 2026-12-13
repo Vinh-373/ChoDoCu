@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { baoCaoApi } from "../../api/baoCao";
+import { baoCaoApi, notifyAdminReportsUpdated } from "../../api/baoCao";
 import { baiDangApi } from "../../api/baiDang";
 import Icon from "../../components/common/Icon";
 import Pagination from "../../components/common/Pagination";
@@ -27,14 +27,36 @@ export default function AdminReports() {
   const toast = useToast();
   const confirm = useAdminConfirm();
   const [status, setStatus] = useState("");
+  const [ticketSearch, setTicketSearch] = useState("");
   const [page, setPage] = useState(1);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [selectedReport, setSelectedReport] = useState<BaoCao | null>(null);
   const [selectedPost, setSelectedPost] = useState<BaiDang | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
-  const { data, loading, error, reload } = useFetch(() => baoCaoApi.danhSach(status || undefined, page, 15), [status, page]);
+  const [refreshSkeleton, setRefreshSkeleton] = useState(false);
+  const refreshStartedAt = useRef(0);
+  const { data, loading, error, reload } = useFetch(() => baoCaoApi.danhSach(status || undefined, page, 12), [status, page]);
+  const refreshReports = () => {
+    refreshStartedAt.current = Date.now();
+    setRefreshSkeleton(true);
+    notifyAdminReportsUpdated();
+    reload();
+  };
+
+  useEffect(() => {
+    if (!refreshSkeleton || loading) return;
+    const delay = Math.max(0, 500 - (Date.now() - refreshStartedAt.current));
+    const timer = window.setTimeout(() => setRefreshSkeleton(false), delay);
+    return () => window.clearTimeout(timer);
+  }, [loading, refreshSkeleton]);
+
   const reportItems = data?.items ?? [];
+  const filteredReports = reportItems.filter((report) =>
+    (report.maTinBaiDang || `T${String(report.idBaiDang).padStart(5, "0")}`)
+      .toLocaleLowerCase("vi-VN")
+      .includes(ticketSearch.trim().toLocaleLowerCase("vi-VN")),
+  );
   const pendingCount = reportItems.filter((report) => report.trangThai === "ChoXuLy").length;
   const resolvedCount = reportItems.filter((report) => report.trangThai === "DaXuLy").length;
 
@@ -55,9 +77,10 @@ export default function AdminReports() {
   const confirmViolation = async (report: BaoCao) => {
     setBusyId(report.id);
     try {
-      await baiDangApi.an(report.idBaiDang);
+      await baiDangApi.capNhatTrangThaiQuanTri(report.idBaiDang, "XoaBai");
       await baoCaoApi.xuLy(report.id, "DaXuLy");
-      toast("Đã xác nhận vi phạm và ẩn bài đăng.", "ok");
+      notifyAdminReportsUpdated();
+      toast("Đã xác nhận vi phạm và xóa bài đăng.", "ok");
       setSelectedReport(null);
       reload();
     } catch (err) {
@@ -70,7 +93,8 @@ export default function AdminReports() {
   const ignoreReport = async (report: BaoCao) => {
     setBusyId(report.id);
     try {
-      await baoCaoApi.xuLy(report.id, "BoQua");
+      await baoCaoApi.xuLy(report.id, "DaXuLy");
+      notifyAdminReportsUpdated();
       toast("Đã bỏ qua và đánh dấu báo cáo đã xử lý.", "ok");
       setSelectedReport(null);
       reload();
@@ -81,6 +105,10 @@ export default function AdminReports() {
     }
   };
 
+  if (loading || refreshSkeleton) {
+    return <div className="admin-record-page"><AdminSkeleton variant="reports" label="Đang tải trang báo cáo vi phạm" /></div>;
+  }
+
   return (
     <div className="admin-record-page">
       <header className="flex flex-wrap items-start justify-between gap-space-lg">
@@ -89,7 +117,7 @@ export default function AdminReports() {
           <h1 className="admin-page-title">Báo cáo vi phạm</h1>
           <p>Rà soát nội dung được báo cáo, kiểm tra bài đăng và xử lý vi phạm.</p>
         </div>
-        <button type="button" className="btn btn-sm admin-refresh-button" onClick={reload}>
+        <button type="button" className="btn btn-sm admin-refresh-button" onClick={refreshReports}>
           <span className={loading ? "admin-refresh-icon is-spinning" : "admin-refresh-icon"}><Icon name="refresh" size={15} /></span>
           {loading ? "Đang tải…" : "Làm mới dữ liệu"}
         </button>
@@ -107,14 +135,20 @@ export default function AdminReports() {
         <div className="admin-report-table-header">
           <div>
             <strong>Danh sách báo cáo</strong>
-            <span>{data ? `${data.totalCount.toLocaleString("vi-VN")} báo cáo trong hệ thống` : "Đang tải dữ liệu"}</span>
+            <span>{data ? `${data.totalCount.toLocaleString("vi-VN")} báo cáo trong hệ thống · tìm trên trang hiện tại` : "Đang tải dữ liệu"}</span>
           </div>
-          <label className="admin-report-table-filter">
-            <span>Trạng thái</span>
-            <select aria-label="Lọc theo trạng thái báo cáo" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
-              {FILTERS.map((filter) => <option key={filter.value} value={filter.value}>{filter.value ? filter.label : "Mọi trạng thái"}</option>)}
-            </select>
-          </label>
+          <div className="admin-report-table-controls">
+            <label className="admin-report-ticket-search">
+              <Icon name="search" size={16} />
+              <input type="search" aria-label="Tìm theo mã tin" placeholder="Tìm theo mã tin…" value={ticketSearch} onChange={(event) => setTicketSearch(event.target.value)} />
+            </label>
+            <label className="admin-report-table-filter">
+              <span>Trạng thái</span>
+              <select aria-label="Lọc theo trạng thái báo cáo" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
+                {FILTERS.map((filter) => <option key={filter.value} value={filter.value}>{filter.value ? filter.label : "Mọi trạng thái"}</option>)}
+              </select>
+            </label>
+          </div>
         </div>
         {loading ? (
           <AdminSkeleton variant="table" label="Đang tải danh sách báo cáo" />
@@ -122,6 +156,8 @@ export default function AdminReports() {
           <ErrorBox message={error} onRetry={reload} />
         ) : !data || data.items.length === 0 ? (
           <Empty title="Không có báo cáo nào" />
+        ) : filteredReports.length === 0 ? (
+          <Empty title="Không tìm thấy mã tin phù hợp" />
         ) : (
           <>
             <div className="table-wrap admin-record-table-wrap">
@@ -130,12 +166,12 @@ export default function AdminReports() {
                   <tr><th>BÀI ĐĂNG</th><th>NGƯỜI BÁO CÁO</th><th>NỘI DUNG</th><th>NGÀY GỬI</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr>
                 </thead>
                 <tbody>
-                  {data.items.map((report) => {
+                  {filteredReports.map((report) => {
                     const statusLabel = report.trangThai === "DaXuLy" ? "Đã xử lý" : "Chờ xử lý";
                     return (
                       <tr key={report.id}>
-                        <td><Link className="admin-record-post-link" to={`/quan-tri/bai-dang/${report.idBaiDang}`}>{report.tieuDeBaiDang || `Bài đăng #${report.idBaiDang}`}<small>Mã bài đăng #{report.idBaiDang}</small></Link></td>
-                        <td><strong>{report.tenNguoiBaoCao}</strong><small>Mã báo cáo #{report.id}</small></td>
+                        <td><Link className="admin-record-post-link" to={`/quan-tri/bai-dang/${report.idBaiDang}`}>{report.tieuDeBaiDang || `Bài đăng #${report.idBaiDang}`}<small>Mã tin: {report.maTinBaiDang || `T${String(report.idBaiDang).padStart(5, "0")}`}</small></Link></td>
+                        <td className="admin-report-reporter-cell"><strong>{report.tenNguoiBaoCao}</strong><small>Mã báo cáo #{report.id}</small></td>
                         <td className="admin-record-report-content">{report.noiDung || "Không có nội dung mô tả"}</td>
                         <td>{formatDateTime(report.ngayTao)}</td>
                         <td><span className={`admin-record-status ${report.trangThai === "DaXuLy" ? "is-active" : "is-pending"}`}><i />{statusLabel}</span></td>
@@ -151,7 +187,7 @@ export default function AdminReports() {
               </table>
             </div>
             <footer className="admin-record-table-footer">
-              <span>Hiển thị {data.items.length} / {data.totalCount.toLocaleString("vi-VN")} báo cáo</span>
+              <span>Hiển thị {filteredReports.length} / {data.items.length} báo cáo trên trang này</span>
               <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />
             </footer>
           </>
@@ -226,7 +262,7 @@ export default function AdminReports() {
                     {busyId === selectedReport.id ? "Đang xử lý..." : "Bỏ qua · Đánh dấu đã xử lý"}
                   </button>
                   <button type="button" className="btn btn-danger" disabled={busyId === selectedReport.id} onClick={() => void confirmViolation(selectedReport)}>
-                    {busyId === selectedReport.id ? "Đang xử lý..." : "Xác nhận vi phạm · Ẩn bài đăng"}
+                    {busyId === selectedReport.id ? "Đang xử lý..." : "Xác nhận vi phạm · Xóa bài đăng"}
                   </button>
                 </>
               )}

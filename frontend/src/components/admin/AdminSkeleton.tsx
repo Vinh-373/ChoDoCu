@@ -1,6 +1,30 @@
-type Props = { variant?: "content" | "table" | "detail" | "dashboard" | "posts"; label?: string };
+type Props = { variant?: "content" | "table" | "detail" | "dashboard" | "posts" | "users" | "reports"; label?: string };
 
 export default function AdminSkeleton({ variant = "content", label = "Đang tải dữ liệu" }: Props) {
+  if (variant === "users") {
+    return <div className="admin-users-skeleton" role="status" aria-label={label}>
+      <header><div><i className="title" /><i className="description" /></div><div className="actions"><i /><i /></div></header>
+      <div className="stats">{Array.from({ length: 4 }, (_, i) => <i key={i} />)}</div>
+      <div className="filters"><i /><i /><i /><i /></div>
+      <div className="table">
+        <div className="table-head">{Array.from({ length: 7 }, (_, i) => <i key={i} />)}</div>
+        {Array.from({ length: 7 }, (_, row) => <div className="table-row" key={row}>{Array.from({ length: 7 }, (_, cell) => <i key={cell} />)}</div>)}
+      </div>
+    </div>;
+  }
+
+  if (variant === "reports") {
+    return <div className="admin-reports-skeleton" role="status" aria-label={label}>
+      <header><div><i className="title" /><i className="description" /></div><i className="refresh" /></header>
+      <div className="stats">{Array.from({ length: 3 }, (_, i) => <i key={i} />)}</div>
+      <div className="table">
+        <div className="table-toolbar"><i /><i /></div>
+        <div className="table-head">{Array.from({ length: 6 }, (_, i) => <i key={i} />)}</div>
+        {Array.from({ length: 7 }, (_, row) => <div className="table-row" key={row}>{Array.from({ length: 6 }, (_, cell) => <i key={cell} />)}</div>)}
+      </div>
+    </div>;
+  }
+
   if (variant === "posts") {
     return <div className="admin-posts-skeleton" role="status" aria-label={label}>
       <header><div><i /><i /></div><i /></header>

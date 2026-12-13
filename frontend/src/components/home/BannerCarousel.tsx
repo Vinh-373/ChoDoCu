@@ -73,7 +73,7 @@ export default function BannerCarousel({ banners }: { banners: Banner[] }) {
           loading={i === 0 ? "eager" : "lazy"}
           draggable={false}
           onError={onImgError}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-out ${i === index ? "opacity-100" : "opacity-0"}`}
+          className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-700 ease-out ${i === index ? "opacity-100" : "opacity-0"}`}
         />
       ))}
 

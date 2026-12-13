@@ -2,6 +2,7 @@ import axios from "axios";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { baiDangApi } from "../../api/baiDang";
+import { baoCaoApi } from "../../api/baoCao";
 import { tinNhanApi } from "../../api/tinNhan";
 import ConfirmDialog from "../../components/account/ConfirmDialog";
 import MaterialIcon from "../../components/common/MaterialIcon";
@@ -56,6 +57,9 @@ export default function PostDetailPage() {
   const [showChatForm, setShowChatForm] = useState(false);
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
+  const [showReportForm, setShowReportForm] = useState(false);
+  const [reportContent, setReportContent] = useState("");
+  const [sendingReport, setSendingReport] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -135,6 +139,35 @@ export default function PostDetailPage() {
       toast(getErrorMessage(reason), "error");
     } finally {
       setSending(false);
+    }
+  };
+
+  const openReportForm = () => {
+    if (!user) {
+      toast("Đăng nhập để báo cáo bài đăng.", "info");
+      navigate("/dang-nhap", { state: { from: `/bai-dang/${post.id}` } });
+      return;
+    }
+    setShowReportForm((visible) => !visible);
+  };
+
+  const sendReport = async (event: FormEvent) => {
+    event.preventDefault();
+    const content = reportContent.trim();
+    if (!content) {
+      toast("Vui lòng nhập lý do báo cáo.", "error");
+      return;
+    }
+    setSendingReport(true);
+    try {
+      await baoCaoApi.tao({ idBaiDang: post.id, noiDung: content });
+      toast("Đã gửi báo cáo bài đăng. Cảm ơn bạn đã phản hồi.", "ok");
+      setReportContent("");
+      setShowReportForm(false);
+    } catch (reason) {
+      toast(getErrorMessage(reason), "error");
+    } finally {
+      setSendingReport(false);
     }
   };
 
@@ -263,6 +296,44 @@ export default function PostDetailPage() {
               </form>
             )}
           </section>
+
+          {!isOwner && (
+            <section className="flex flex-col gap-space-sm rounded-xl bg-surface-container-lowest p-space-lg shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+              <button
+                type="button"
+                onClick={openReportForm}
+                aria-expanded={showReportForm}
+                className="inline-flex min-h-10 items-center justify-center gap-space-xs rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md font-button-text text-button-text text-on-surface-variant hover:bg-surface-container-low"
+              >
+                <MaterialIcon name="report" size={18} /> Báo cáo bài đăng
+              </button>
+              {showReportForm && (
+                <form className="flex flex-col gap-space-sm" onSubmit={(event) => void sendReport(event)}>
+                  <label htmlFor="post-report-reason" className="font-caption-bold text-caption-bold text-on-surface">Lý do báo cáo</label>
+                  <textarea
+                    id="post-report-reason"
+                    required
+                    minLength={1}
+                    maxLength={1000}
+                    value={reportContent}
+                    onChange={(event) => setReportContent(event.target.value)}
+                    placeholder="Mô tả nội dung vi phạm (tối đa 1.000 ký tự)…"
+                    className="min-h-28 rounded-lg border border-outline-variant bg-surface-container-lowest p-space-sm font-body-2 text-body-2 text-on-surface"
+                  />
+                  <div className="flex items-center justify-between gap-space-sm">
+                    <span className="font-caption text-caption text-on-surface-variant">{reportContent.length}/1000</span>
+                    <div className="flex gap-space-xs">
+                      <button type="button" disabled={sendingReport} onClick={() => setShowReportForm(false)} className="min-h-10 rounded-lg bg-surface-container-high px-space-md font-button-text text-button-text text-on-surface disabled:opacity-60">Hủy</button>
+                      <button type="submit" disabled={sendingReport || !reportContent.trim()} className="inline-flex min-h-10 items-center justify-center gap-space-xs rounded-lg bg-primary px-space-md font-button-text text-button-text text-on-primary disabled:opacity-60">
+                        <MaterialIcon name={sendingReport ? "progress_activity" : "send"} size={17} className={sendingReport ? "animate-spin" : ""} />
+                        {sendingReport ? "Đang gửi…" : "Gửi báo cáo"}
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              )}
+            </section>
+          )}
         </aside>
       </div>
 

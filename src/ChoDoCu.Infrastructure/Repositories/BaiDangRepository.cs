@@ -109,7 +109,7 @@ public class BaiDangRepository : Repository<BaiDang>, IBaiDangRepository
         if (!string.IsNullOrWhiteSpace(keyword))
         {
             var kw = keyword.Trim();
-            query = query.Where(b => b.TieuDe.Contains(kw) || b.NoiDung.Contains(kw));
+            query = query.Where(b => b.TieuDe.Contains(kw));
         }
         if (giaTu.HasValue) query = query.Where(b => b.Gia >= giaTu.Value);
         if (giaDen.HasValue) query = query.Where(b => b.Gia <= giaDen.Value);

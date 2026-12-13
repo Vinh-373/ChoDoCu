@@ -29,7 +29,7 @@ const ICONS: Record<OptionKind, string> = {
  */
 export default function SearchBar() {
   const navigate = useNavigate();
-  const { pathname, search } = useLocation();
+  const { pathname, search, state } = useLocation();
   const { user } = useAuth();
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -44,11 +44,18 @@ export default function SearchBar() {
 
   // Đang ở trang tìm kiếm thì đồng bộ ô tìm với URL.
   useEffect(() => {
-    if (pathname !== "/tim-kiem") return;
+    if (pathname !== "/tim-kiem") {
+      setQ("");
+      setCity("");
+      setOpen(false);
+      setActive(-1);
+      return;
+    }
+    const fromHomeQuickSearch = (state as { searchOrigin?: string } | null)?.searchOrigin === "home-quick-search";
     const p = new URLSearchParams(search);
-    setQ(p.get("q") ?? "");
-    setCity(p.get("thanhPho") ?? "");
-  }, [pathname, search]);
+    setQ(fromHomeQuickSearch ? "" : p.get("q") ?? "");
+    setCity(fromHomeQuickSearch ? "" : p.get("thanhPho") ?? "");
+  }, [pathname, search, state]);
 
   // Mỗi lần mở bảng gợi ý thì lấy lại lịch sử (vừa tìm xong là thấy ngay).
   useEffect(() => {

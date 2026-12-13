@@ -109,11 +109,14 @@ builder.Services.AddScoped<IChatNotifier, ChatNotifier>();
 
 var app = builder.Build();
 
-// ===== Migrate + seed dữ liệu mẫu =====
-if (app.Environment.IsDevelopment())
-{
-    await DbSeeder.SeedAsync(app.Services);
-}
+// Chỉ migrate schema khi khởi động; không tự chèn dữ liệu mẫu vào database.
+// // Seed dữ liệu chỉ chạy thủ công qua DbSeeder khi thực sự cần khởi tạo môi trường mới.
+// if (app.Environment.IsDevelopment())
+// {
+//     using var scope = app.Services.CreateScope();
+//     var db = scope.ServiceProvider.GetRequiredService<ChoDoCu.Infrastructure.Data.ApplicationDbContext>();
+//     await db.Database.MigrateAsync();
+// }
 
 // ===== Pipeline =====
 app.UseExceptionHandling();   // đầu tiên để bọc toàn bộ phía sau

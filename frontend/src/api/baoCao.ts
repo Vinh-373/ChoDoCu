@@ -1,6 +1,11 @@
 import client from "./client";
 import type { BaoCao, PagedResult } from "../types";
 
+export const ADMIN_REPORTS_UPDATED_EVENT = "chodocu:admin-reports-updated";
+export function notifyAdminReportsUpdated() {
+  window.dispatchEvent(new Event(ADMIN_REPORTS_UPDATED_EVENT));
+}
+
 export const baoCaoApi = {
   tao: (data: { idBaiDang: number; noiDung: string }) => client.post<BaoCao>("/bao-cao", data).then((r) => r.data),
   danhSach: (trangThai: string | undefined, page = 1, pageSize = 20) =>

@@ -865,8 +865,6 @@ public async Task CapNhatTrangThaiQuanTriAsync(int id, TrangThaiBaiDang trangTha
             throw new DomainException("Chỉ bài đang hiển thị hoặc đang ẩn mới có thể xóa.");
 
         baiDang.TrangThai = TrangThaiBaiDang.XoaBai;
-        baiDang.DaXoa = true;
-        baiDang.NgayXoa = DateTime.Now;
         baiDang.NgayCapNhat = DateTime.Now;
         await _uow.SaveChangesAsync();
         return;

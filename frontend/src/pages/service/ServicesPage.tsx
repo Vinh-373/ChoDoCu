@@ -48,6 +48,30 @@ export default function ServicesPage() {
     () => serviceDuration === null ? data ?? [] : (data ?? []).filter((item) => item.thoiGianDichVu === serviceDuration),
     [data, serviceDuration],
   );
+  const priceBadges = useMemo(() => {
+    const badges: Record<number, ("lowest" | "highest")[]> = {};
+    const groups = new Map<number, NonNullable<typeof data>>();
+    for (const service of data ?? []) {
+      const group = groups.get(service.thoiGianDichVu) ?? [];
+      group.push(service);
+      groups.set(service.thoiGianDichVu, group);
+    }
+    for (const group of groups.values()) {
+      if (group.length === 1) {
+        badges[group[0].id] = ["lowest"];
+        continue;
+      }
+      const lowest = Math.min(...group.map((service) => service.gia));
+      const highest = Math.max(...group.map((service) => service.gia));
+      for (const service of group) {
+        badges[service.id] = [
+          ...(service.gia === lowest ? ["lowest" as const] : []),
+          ...(service.gia === highest ? ["highest" as const] : []),
+        ];
+      }
+    }
+    return badges;
+  }, [data]);
   const history = useFetch(
     () => user ? dichVuApi.lichSuMua() : Promise.resolve([]),
     [user?.idNguoiDung],
@@ -75,6 +99,7 @@ export default function ServicesPage() {
         ) : (
           <ServicePlanGrid
             services={filteredServices}
+            priceBadges={priceBadges}
             busyId={null}
             onBuy={choosePlan}
             filter={(

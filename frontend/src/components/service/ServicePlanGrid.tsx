@@ -8,9 +8,10 @@ interface Props {
   busyId: number | null;
   onBuy: (id: number) => void;
   filter?: ReactNode;
+  priceBadges?: Record<number, ("lowest" | "highest")[]>;
 }
 
-export default function ServicePlanGrid({ services, busyId, onBuy, filter }: Props) {
+export default function ServicePlanGrid({ services, busyId, onBuy, filter, priceBadges = {} }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const [visibleCount, setVisibleCount] = useState(4);
   const [cardWidth, setCardWidth] = useState(280);
@@ -18,7 +19,6 @@ export default function ServicePlanGrid({ services, busyId, onBuy, filter }: Pro
   const dragStart = useRef<{ x: number; scrollLeft: number } | null>(null);
   const dragged = useRef(false);
   const serviceIdsKey = services.map(({ id }) => id).join(",");
-  const hasOverflow = services.length > visibleCount;
 
   useEffect(() => {
     const updateLayout = () => {
@@ -106,13 +106,17 @@ export default function ServicePlanGrid({ services, busyId, onBuy, filter }: Pro
             <div className={`service-plans-track${services.length <= visibleCount ? " is-centered" : ""}`}>
               {services.map((service, index) => (
                 <div className="service-plan-slide" key={service.id} style={{ flexBasis: `${cardWidth}px` }}>
-                  <ServicePlanCard service={service} index={index} busy={busyId === service.id} onBuy={onBuy} />
+                  <ServicePlanCard service={service} index={index} busy={busyId === service.id} onBuy={onBuy} priceBadges={priceBadges[service.id] ?? []} />
                 </div>
               ))}
             </div>
           </div>
-          {hasOverflow && <p className="service-plans-hint">Kéo ngang để xem thêm gói dịch vụ</p>}
         </div>
+      )}
+      {services.length > 0 && (
+        <p className="service-plans-promo">
+          Chọn gói phù hợp để nhận thêm lượt đăng và đẩy tin, giúp bài đăng tiếp cận người mua hiệu quả hơn.
+        </p>
       )}
     </section>
   );

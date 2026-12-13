@@ -104,7 +104,11 @@ export default function PostSearch() {
           onHistorySelect={(value) => update({ q: value })}
           categories={tree.data ?? []}
           idDanhMuc={idDanhMuc}
-          onCategoryChange={(id) => update({ danhMuc: id === undefined ? undefined : String(id) })}
+          onCategoryChange={(id) => update({
+            danhMuc: id === undefined ? undefined : String(id),
+            // Từ khóa chỉ được áp dụng khi nhấn Tìm; nếu ô đã xóa trắng thì bỏ từ khóa cũ khỏi URL.
+            ...(kw.trim() ? {} : { q: undefined }),
+          })}
           idThanhPho={idThanhPho}
           idPhuongXa={idPhuongXa}
           onLocationChange={(value) => update({
