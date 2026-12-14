@@ -36,6 +36,7 @@ public class ApplicationDbContext : IdentityDbContext<NguoiDung, IdentityRole<in
     public DbSet<Banner> Banners => Set<Banner>();
     public DbSet<Hang> Hangs => Set<Hang>();
     public DbSet<PhuongThucThanhToan> PhuongThucThanhToans => Set<PhuongThucThanhToan>();
+    public DbSet<CauHinhHeThong> CauHinhHeThong => Set<CauHinhHeThong>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

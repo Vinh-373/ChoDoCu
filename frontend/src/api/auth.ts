@@ -16,7 +16,7 @@ export const authApi = {
   /** Bước 2: kiểm tra mã 6 số nhận qua email (chưa đổi mật khẩu). */
   xacNhanMaDatLai: (email: string, maXacNhan: string) =>
     client.post("/auth/xac-nhan-ma-dat-lai", { email, maXacNhan }).then(() => undefined),
-  /** Bước 3: đặt mật khẩu mới. BE đọc mã 6 số ở trường `token` của DatLaiMatKhauRequest. */
+  /** Bước 3: đặt mật khẩu mới. BE đọc mã 6 số ở trường `maOTP` của DatLaiMatKhauRequest. */
   datLaiMatKhau: (data: { email: string; maXacNhan: string; matKhauMoi: string }) =>
-    client.post("/auth/dat-lai-mat-khau", { email: data.email, token: data.maXacNhan, matKhauMoi: data.matKhauMoi }).then(() => undefined),
+    client.post("/auth/dat-lai-mat-khau", { email: data.email, maOTP: data.maXacNhan, matKhauMoi: data.matKhauMoi }).then(() => undefined),
 };

@@ -95,7 +95,7 @@ public class DanhMucRepository : Repository<DanhMuc>, IDanhMucRepository
             .Where(x => x.IdDanhMuc == idDanhMuc)
             .ToListAsync();
         var selected = idsThuocTinh.ToHashSet();
-        _context.DanhMucThuocTinhs.RemoveRange(existing.Where(x => x.ThuocTinh.TrangThai == "HoatDong" && !selected.Contains(x.IdThuocTinh)));
+        _context.DanhMucThuocTinhs.RemoveRange(existing.Where(x => !selected.Contains(x.IdThuocTinh)));
         var assigned = existing.Select(x => x.IdThuocTinh).ToHashSet();
         foreach (var id in selected.Except(assigned))
             _context.DanhMucThuocTinhs.Add(new DanhMucThuocTinh { IdDanhMuc = idDanhMuc, IdThuocTinh = id });

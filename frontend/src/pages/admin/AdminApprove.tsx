@@ -17,6 +17,7 @@ import { getErrorMessage } from "../../utils/error";
 import RejectPostDialog from "./RejectPostDialog";
 import AdminSkeleton from "../../components/admin/AdminSkeleton";
 import Icon from "../../components/common/Icon";
+import { useBoostDuration } from "../../contexts/BoostDurationContext";
 
 function flattenCategories(categories: DanhMuc[], depth = 0): { id: number; label: string }[] {
   return categories.flatMap((category) => [
@@ -35,6 +36,11 @@ export default function AdminApprove() {
   useDocumentTitle("Quản lý tin đăng hệ thống");
   const toast = useToast();
   const confirm = useAdminConfirm();
+  const { hours: boostHours, setHours: setBoostHours } = useBoostDuration();
+  const [showBoostSettings, setShowBoostSettings] = useState(false);
+  const [boostHoursInput, setBoostHoursInput] = useState(String(boostHours));
+  const [boostSettingsBusy, setBoostSettingsBusy] = useState(false);
+  const [boostSettingsMessage, setBoostSettingsMessage] = useState("");
   const [searchParams, setSearchParams] = useSearchParams();
   const [keyword, setKeyword] = useState("");
   const [debouncedKeyword, setDebouncedKeyword] = useState("");
@@ -104,6 +110,27 @@ export default function AdminApprove() {
     setShowLayoutSkeleton(true);
     list.reload();
     stats.reload();
+  };
+
+  const saveBoostDuration = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const hours = Number(boostHoursInput);
+    if (!Number.isInteger(hours) || hours < 1 || hours > 720) {
+      setBoostSettingsMessage("Nhập thời lượng từ 1 đến 720 giờ.");
+      return;
+    }
+    setBoostSettingsBusy(true);
+    setBoostSettingsMessage("");
+    try {
+      const savedHours = await baiDangApi.capNhatThoiGianDayTin(hours);
+      setBoostHours(savedHours);
+      setBoostHoursInput(String(savedHours));
+      setBoostSettingsMessage(`Đã lưu. Tin được đẩy sẽ được đánh dấu trong ${savedHours} giờ.`);
+    } catch (error) {
+      setBoostSettingsMessage(getErrorMessage(error, "Không lưu được thời gian đẩy bài."));
+    } finally {
+      setBoostSettingsBusy(false);
+    }
   };
 
   const changeTab = (nextTab: AdminPostTab) => {
@@ -192,6 +219,14 @@ export default function AdminApprove() {
             Theo dõi, kiểm duyệt và quản lý trạng thái tin đăng trên toàn hệ thống.
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-space-sm">
+        <button
+          type="button"
+          className="btn btn-sm admin-refresh-button"
+          onClick={() => { setBoostHoursInput(String(boostHours)); setBoostSettingsMessage(""); setShowBoostSettings((visible) => !visible); }}
+        >
+          <Icon name="clock" size={15} /> Thời gian đẩy bài
+        </button>
         <button
           type="button"
           className="btn btn-sm admin-refresh-button"
@@ -201,7 +236,17 @@ export default function AdminApprove() {
           <span className={list.loading || stats.loading ? "admin-refresh-icon is-spinning" : "admin-refresh-icon"}><Icon name="refresh" size={15} /></span>
           {list.loading || stats.loading ? "Đang tải…" : "Làm mới dữ liệu"}
         </button>
+        </div>
       </header>
+
+      {showBoostSettings && <form onSubmit={saveBoostDuration} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-space-lg">
+        <div className="flex flex-wrap items-end justify-between gap-space-lg">
+          <div><h2 className="m-0 font-headline-3 text-headline-3 text-on-surface">Thời gian hiển thị tin đã đẩy</h2><p className="mb-0 mt-space-xs text-caption text-on-surface-variant">Cấu hình chung áp dụng cho nhãn “Mới đẩy” và dải tin nổi bật. Hiện tại: {boostHours} giờ.</p></div>
+          <label className="grid gap-space-2xs text-caption-bold text-on-surface-variant" htmlFor="boost-duration-hours">Thời lượng (giờ)<input id="boost-duration-hours" type="number" min={1} max={720} step={1} required value={boostHoursInput} onChange={(event) => setBoostHoursInput(event.target.value)} className="min-h-10 rounded-lg border border-outline-variant bg-surface px-space-md font-body-2 text-body-2 text-on-surface" /></label>
+          <button type="submit" className="btn btn-sm admin-refresh-button" disabled={boostSettingsBusy}><Icon name="check" size={15} />{boostSettingsBusy ? "Đang lưu…" : "Lưu thời gian"}</button>
+        </div>
+        {boostSettingsMessage && <p role="status" className="mb-0 mt-space-md rounded-lg bg-surface-container px-space-md py-space-sm text-caption text-on-surface-variant">{boostSettingsMessage}</p>}
+      </form>}
 
       <AdminPostStats stats={stats.data} loading={stats.loading} />
       {stats.error && <ErrorBox message={stats.error} onRetry={stats.reload} />}

@@ -59,13 +59,6 @@ export default function PostEditPage() {
             Tin ở trạng thái này không thể chỉnh sửa hoặc gửi yêu cầu duyệt lại.
           </p>
         </section>
-      ) : !form.selectedCategory || !form.selectedParent ? (
-        form.categories.loading ? <Spinner label="Đang tải danh mục…" /> : (
-          <ErrorBox
-            message={form.categories.error ?? "Không xác định được danh mục hiện tại của tin."}
-            onRetry={form.categories.reload}
-          />
-        )
       ) : form.step === "category" ? (
         <PostCategoryStep
           categories={form.categories}
@@ -76,6 +69,13 @@ export default function PostEditPage() {
           onChooseChild={form.chooseChild}
           onContinue={form.continueCategory}
         />
+      ) : !form.selectedCategory || !form.selectedParent ? (
+        form.categories.loading ? <Spinner label="Đang tải danh mục…" /> : (
+          <ErrorBox
+            message={form.categories.error ?? "Không xác định được danh mục hiện tại của tin."}
+            onRetry={form.categories.reload}
+          />
+        )
       ) : form.step === "media" ? (
         <div className="mx-auto flex w-full max-w-4xl flex-col gap-space-lg">
           <PostMediaForm

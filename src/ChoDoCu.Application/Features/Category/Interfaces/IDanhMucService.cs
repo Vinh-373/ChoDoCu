@@ -5,6 +5,7 @@ namespace ChoDoCu.Application.Features.Category.Interfaces;
 public interface IDanhMucService
 {
     Task<List<DanhMucResponse>> GetCayDanhMucAsync();
+    Task<List<DanhMucResponse>> GetCayDanhMucDangHoatDongAsync();
     Task<int> GetTongSoAsync();
     Task<int> GetSoDangHoatDongAsync();
     Task<int> GetSoNgungHoatDongAsync();

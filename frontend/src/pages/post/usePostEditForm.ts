@@ -105,7 +105,7 @@ export default function usePostEditForm(id: number) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
-  const categories = useFetch(() => danhMucApi.layCay(), []);
+  const categories = useFetch(() => danhMucApi.layCayDangHoatDong(), []);
   const [post, setPost] = useState<BaiDang | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -190,6 +190,14 @@ export default function usePostEditForm(id: number) {
   }, [id, navigate, toast, user?.idNguoiDung]);
 
   const selectedCategory = findCategory(categories.data ?? [], categoryId);
+  useEffect(() => {
+    if (!post || !categories.data || categoryId === null || selectedCategory) return;
+    setCategoryId(null);
+    setDetails((current) => ({ ...current, thuocTinhs: {} }));
+    setCategoryError("Danh mục hiện tại đã ngừng hoạt động. Vui lòng chọn danh mục đang hoạt động để tiếp tục.");
+    setStep("category");
+  }, [post, categories.data, categoryId, selectedCategory]);
+
   const selectedParent = selectedCategory?.idDanhMucCha
     ? findCategory(categories.data ?? [], selectedCategory.idDanhMucCha)
     : selectedCategory;

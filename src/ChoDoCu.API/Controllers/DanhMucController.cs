@@ -17,6 +17,10 @@ public class DanhMucController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetCay() => Ok(await _service.GetCayDanhMucAsync());
 
+    [HttpGet("dang-hoat-dong")]
+    public async Task<IActionResult> GetCayDangHoatDong()
+        => Ok(await _service.GetCayDanhMucDangHoatDongAsync());
+
     [HasPermission(AppPermissions.DanhMucQuanLy)]
     [HttpGet("admin/danh-sach")]
     public async Task<IActionResult> GetDanhSachQuanTri() => Ok(await _service.GetCayDanhMucAsync());

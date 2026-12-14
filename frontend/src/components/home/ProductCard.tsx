@@ -10,7 +10,7 @@ export default function ProductCard({ post }: { post: BaiDang }) {
   const free = post.giaTien === 0;
   return (
     <article
-      className={`relative flex flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm transition-shadow hover:shadow-md ${free ? "ring-2 ring-secondary-fixed-dim" : ""}`}
+      className={`group relative z-0 flex flex-col overflow-hidden rounded-xl bg-surface-container-lowest shadow-sm transition-[transform,box-shadow] duration-200 ease-out hover:z-10 hover:scale-[1.03] hover:shadow-xl focus-within:z-10 focus-within:scale-[1.03] motion-reduce:transform-none ${free ? "ring-2 ring-secondary-fixed-dim" : ""}`}
     >
       <Link
         to={`/bai-dang/${post.id}`}
@@ -22,7 +22,7 @@ export default function ProductCard({ post }: { post: BaiDang }) {
           alt=""
           loading="lazy"
           onError={onImgError}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
         />
         <span
           className={`absolute left-space-sm top-space-sm rounded-md px-space-sm py-space-2xs font-caption-bold text-caption-bold ${free ? "bg-secondary text-white" : "bg-primary-container text-white"}`}

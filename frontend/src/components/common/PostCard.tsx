@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useFavorites } from "../../contexts/FavoritesContext";
+import { useBoostDuration } from "../../contexts/BoostDurationContext";
 import { formatPrice, timeAgo, TRANG_THAI_BAI_DANG } from "../../utils/format";
 import { imgSrc, onImgError } from "../../utils/image";
 import Icon from "./Icon";
@@ -40,8 +41,9 @@ export default function PostCard({
   variant = "default",
 }: Props) {
   const fav = useFavorites();
+  const { hours: boostHours } = useBoostDuration();
   const saved = fav.has(id);
-  const pushedRecently = isPushedRecently(ngayDayTin);
+  const pushedRecently = isPushedRecently(ngayDayTin, boostHours);
   const pending = trangThai && trangThai !== "DaDuyet";
   const free = giaTien === 0;
 

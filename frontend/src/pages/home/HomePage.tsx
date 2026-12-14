@@ -10,16 +10,18 @@ import RecommendedGrid from "../../components/home/RecommendedGrid";
 import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 import { useFetch } from "../../hooks/useFetch";
 import { pickBoosted } from "../../utils/boost";
+import { useBoostDuration } from "../../contexts/BoostDurationContext";
 
 /** Trang chủ: banner → tìm nhanh → danh mục → tin mới → gợi ý. Mỗi khối là một component ở components/home. */
 export default function HomePage() {
   useDocumentTitle();
+  const { hours: boostHours } = useBoostDuration();
   const categories = useFetch(() => danhMucApi.cay(), []);
   const latest = useFetch(() => baiDangApi.tim({ page: 1, pageSize: 1 }), []);
   // Dải nổi bật: tin vừa được đẩy trước, rồi tin của người bán có gói còn hạn. Không có tin nào thì ẩn khối.
   const boosted = useFetch(
-    () => baiDangApi.tim({ sapXep: "uuTien", page: 1, pageSize: 50 }).then((r) => pickBoosted(r.items, 20)).catch(() => []),
-    [],
+    () => baiDangApi.tim({ sapXep: "uuTien", page: 1, pageSize: 50 }).then((r) => pickBoosted(r.items, 20, boostHours)).catch(() => []),
+    [boostHours],
   );
   const tree = categories.data ?? [];
 

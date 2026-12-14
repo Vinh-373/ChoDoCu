@@ -35,6 +35,8 @@ function layDanhSachCuaToi(
 }
 
 export const baiDangApi = {
+  thoiGianDayTin: () => client.get<number>("/bai-dang/thoi-gian-day").then((r) => r.data),
+  capNhatThoiGianDayTin: (gio: number) => client.put<number>("/bai-dang/quan-tri/thoi-gian-day", { gio }).then((r) => r.data),
   /** Tìm kiếm tin công khai. */
   /** Gợi ý tiêu đề khi đang gõ (cần ít nhất 2 ký tự). */
   goiY: (q: string, signal?: AbortSignal) =>

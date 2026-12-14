@@ -4035,6 +4035,8 @@ tr:last-child td {
 .admin-category-attributes-section > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .admin-category-attribute-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
 .admin-category-attribute-create { display: grid; grid-template-columns: minmax(0,1fr) minmax(150px,.55fr); gap: 10px; margin: 0 0 12px; padding: 13px; border: 1px solid #f1dfd3; border-radius: 10px; background: #fffaf6; }
+.admin-category-attribute-success { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 11px 12px; border: 1px solid #b9e5cc; border-radius: 8px; background: #edfaf2; color: #176b43; font-size: 12px; font-weight: 650; line-height: 1.5; }
+.admin-category-attribute-success svg { flex: 0 0 auto; margin-top: 1px; }
 .admin-category-attribute-create > label { display: grid; gap: 5px; color: #59616b; font-size: 12px; font-weight: 700; }
 .admin-category-attribute-create input:not([type="checkbox"]),.admin-category-attribute-create select,.admin-category-attribute-create textarea { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid #e2e4e7; border-radius: 7px; background: #fff; color: #3b424b; font: inherit; font-weight: 450; }
 .admin-category-attribute-create textarea { resize: vertical; }

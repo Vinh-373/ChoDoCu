@@ -41,6 +41,7 @@ public static class DependencyInjection
 
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IBaiDangService, BaiDangService>();
+        services.AddScoped<IBaiDangBoostSettingsService, BaiDangBoostSettingsService>();
         services.AddScoped<IDanhMucService, DanhMucService>();
         services.AddScoped<IDiaChiService, DiaChiService>();
         services.AddScoped<IYeuThichService, YeuThichService>();

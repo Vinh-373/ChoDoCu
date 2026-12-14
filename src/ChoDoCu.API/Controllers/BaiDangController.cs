@@ -16,18 +16,30 @@ namespace ChoDoCu.API.Controllers;
 public class BaiDangController : ControllerBase
 {
     private readonly IBaiDangService _baiDangService;
+    private readonly IBaiDangBoostSettingsService _boostSettingsService;
     private readonly ITimKiemService _timKiemService;
     private readonly IFileStorage _fileStorage;
 
     public BaiDangController(
         IBaiDangService baiDangService,
+        IBaiDangBoostSettingsService boostSettingsService,
         ITimKiemService timKiemService,
         IFileStorage fileStorage)
     {
         _baiDangService = baiDangService;
+        _boostSettingsService = boostSettingsService;
         _timKiemService = timKiemService;
         _fileStorage = fileStorage;
     }
+
+    [HttpGet("thoi-gian-day")]
+    public async Task<IActionResult> GetThoiGianDayTin()
+        => Ok(await _boostSettingsService.GetThoiGianDayGioAsync());
+
+    [HasPermission(AppPermissions.BaiDangDuyet)]
+    [HttpPut("quan-tri/thoi-gian-day")]
+    public async Task<IActionResult> CapNhatThoiGianDayTin([FromBody] CapNhatThoiGianDayTinRequest request)
+        => Ok(await _boostSettingsService.CapNhatThoiGianDayGioAsync(request.Gio));
 
     [HttpGet]
     public async Task<IActionResult> TimKiem(
@@ -261,3 +273,5 @@ public class BaiDangController : ControllerBase
 
     private int GetUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }
+
+public record CapNhatThoiGianDayTinRequest(int Gio);

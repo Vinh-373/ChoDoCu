@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import { Link } from "react-router-dom";
 import type { BaiDang } from "../../types";
 import { isPushedRecently } from "../../utils/boost";
+import { useBoostDuration } from "../../contexts/BoostDurationContext";
 import { formatPrice, timeAgo } from "../../utils/format";
 import { imgSrc, onImgError } from "../../utils/image";
 import MaterialIcon from "../common/MaterialIcon";
@@ -9,7 +10,8 @@ import FavoriteButton from "./FavoriteButton";
 
 /** `copy`: thẻ lặp của vòng trượt, vẫn bấm được bằng chuột/cảm ứng nhưng bỏ khỏi thứ tự Tab. */
 function BoostedCard({ post, copy }: { post: BaiDang; copy: boolean }) {
-  const pushed = isPushedRecently(post.ngayDayTin);
+  const { hours: boostHours } = useBoostDuration();
+  const pushed = isPushedRecently(post.ngayDayTin, boostHours);
   const tabIndex = copy ? -1 : undefined;
   return (
     <article className={`${pushed ? "boost-card-pushed " : ""}group relative mr-space-md flex w-[300px] shrink-0 flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-[#ffb55e] via-primary-container to-[#e5610a] p-[2px] shadow-[0_10px_30px_-12px_rgba(255,122,0,0.7)] transition-transform duration-300 hover:-translate-y-1 sm:w-[340px]`}>

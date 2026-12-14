@@ -16,7 +16,8 @@ interface Props {
 export default function PostCategoryStep({
   categories, parentId, childId, error, onChooseParent, onChooseChild, onContinue,
 }: Props) {
-  const selected = categories.data?.find((item) => item.id === parentId);
+  const activeCategories = (categories.data ?? []).filter((item) => item.trangThai === "HoatDong");
+  const selected = activeCategories.find((item) => item.id === parentId);
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-space-lg">
@@ -28,11 +29,11 @@ export default function PostCategoryStep({
 
       {categories.loading ? <Spinner label="Đang tải danh mục…" /> : categories.error ? (
         <ErrorBox message={categories.error} onRetry={categories.reload} />
-      ) : !categories.data?.length ? (
+      ) : !activeCategories.length ? (
         <Empty title="Chưa có danh mục đăng tin" />
       ) : (
         <div className="grid grid-cols-1 gap-space-md sm:grid-cols-2 lg:grid-cols-3">
-          {categories.data.map((item) => {
+          {activeCategories.map((item) => {
             const active = item.id === parentId;
             return (
               <button
@@ -52,9 +53,9 @@ export default function PostCategoryStep({
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block font-button-text text-button-text text-on-surface">{item.tenDanhMuc}</span>
-                  {item.danhMucCons.length > 0 && (
+                  {item.danhMucCons.some((child) => child.trangThai === "HoatDong") && (
                     <span className="mt-space-2xs block font-caption text-caption text-on-surface-variant">
-                      {item.danhMucCons.map((child) => child.tenDanhMuc).join(" · ")}
+                      {item.danhMucCons.filter((child) => child.trangThai === "HoatDong").map((child) => child.tenDanhMuc).join(" · ")}
                     </span>
                   )}
                 </span>
@@ -65,11 +66,11 @@ export default function PostCategoryStep({
         </div>
       )}
 
-      {selected && selected.danhMucCons.length > 0 && (
+      {selected && selected.danhMucCons.some((child) => child.trangThai === "HoatDong") && (
         <section className="rounded-xl bg-surface-container-low p-space-lg" aria-label="Danh mục con">
           <h2 className="mb-space-md mt-0 font-headline-3 text-headline-3 text-on-surface">{selected.tenDanhMuc}: chọn danh mục con</h2>
           <div className="flex flex-wrap gap-space-sm">
-            {selected.danhMucCons.map((child) => (
+            {selected.danhMucCons.filter((child) => child.trangThai === "HoatDong").map((child) => (
               <button
                 type="button"
                 key={child.id}
@@ -92,7 +93,7 @@ export default function PostCategoryStep({
         <button
           type="button"
           onClick={onContinue}
-          disabled={categories.loading || !!categories.error || !categories.data?.length}
+          disabled={categories.loading || !!categories.error || !activeCategories.length}
           className="inline-flex h-11 items-center gap-space-xs rounded-xl bg-primary-container px-space-xl font-button-text text-button-text text-on-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
           Tiếp tục <MaterialIcon name="arrow_forward" size={18} />

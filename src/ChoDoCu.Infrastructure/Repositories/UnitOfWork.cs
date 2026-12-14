@@ -28,6 +28,7 @@ public class UnitOfWork : IUnitOfWork
         ThanhToans = new ThanhToanRepository(context);
         LichSuTimKiems = new LichSuTimKiemRepository(context);
         Banners = new BannerRepository(context);
+        CauHinhHeThong = new CauHinhHeThongRepository(context);
     }
 
     public IBaiDangRepository BaiDangs { get; }
@@ -46,6 +47,7 @@ public class UnitOfWork : IUnitOfWork
     public IThanhToanRepository ThanhToans { get; }
     public ILichSuTimKiemRepository LichSuTimKiems { get; }
     public IBannerRepository Banners { get; }
+    public ICauHinhHeThongRepository CauHinhHeThong { get; }
 
     public Task<int> SaveChangesAsync() => _context.SaveChangesAsync();
 

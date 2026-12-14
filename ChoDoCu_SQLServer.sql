@@ -41,6 +41,13 @@ CREATE TABLE [banner] (
     CONSTRAINT [PK_banner] PRIMARY KEY ([idBanner])
 );
 
+CREATE TABLE [cauHinhHeThong] (
+    [idCauHinh] int NOT NULL IDENTITY,
+    [khoa] nvarchar(100) NOT NULL,
+    [giaTri] nvarchar(500) NOT NULL,
+    CONSTRAINT [PK_cauHinhHeThong] PRIMARY KEY ([idCauHinh])
+);
+
 CREATE TABLE [danhMuc] (
     [idDanhMuc] int NOT NULL IDENTITY,
     [idDanhMucCha] int NULL,
@@ -403,9 +410,13 @@ CREATE INDEX [IX_AspNetUsers_idPhuongXa] ON [AspNetUsers] ([idPhuongXa]);
 
 CREATE INDEX [IX_AspNetUsers_idThanhPho] ON [AspNetUsers] ([idThanhPho]);
 
-CREATE UNIQUE INDEX [IX_AspNetUsers_soDienThoai] ON [AspNetUsers] ([soDienThoai]);
+CREATE UNIQUE INDEX [IX_AspNetUsers_soDienThoai] ON [AspNetUsers] ([soDienThoai]) WHERE [soDienThoai] <> N'';
 
 CREATE UNIQUE INDEX [IX_AspNetUsers_userName] ON [AspNetUsers] ([userName]) WHERE [userName] IS NOT NULL;
+
+CREATE UNIQUE INDEX [IX_cauHinhHeThong_khoa] ON [cauHinhHeThong] ([khoa]);
+
+INSERT INTO [cauHinhHeThong] ([khoa], [giaTri]) VALUES (N'ThoiGianDayTinGio', N'72');
 
 CREATE UNIQUE INDEX [UserNameIndex] ON [AspNetUsers] ([normalizedUserName]) WHERE [normalizedUserName] IS NOT NULL;
 

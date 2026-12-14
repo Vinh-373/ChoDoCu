@@ -30,6 +30,15 @@ public class DanhMucService : IDanhMucService
         return goc.Select(ToResponse).ToList();
     }
 
+    public async Task<List<DanhMucResponse>> GetCayDanhMucDangHoatDongAsync()
+    {
+        var goc = await _uow.DanhMucs.GetCayDanhMucAsync();
+        return goc
+            .Where(category => category.TrangThai == "HoatDong")
+            .Select(ToResponseDangHoatDong)
+            .ToList();
+    }
+
     public Task<int> GetTongSoAsync() => _uow.DanhMucs.CountAsync();
     public Task<int> GetSoDangHoatDongAsync() => _uow.DanhMucs.CountAsync("HoatDong");
     public Task<int> GetSoNgungHoatDongAsync() => _uow.DanhMucs.CountAsync("NgungHoatDong");
@@ -172,8 +181,12 @@ public class DanhMucService : IDanhMucService
         if (request.IdDanhMucCha == id)
             throw new DomainException("Danh mục không thể là danh mục cha của chính nó.");
         if (request.IdDanhMucCha.HasValue)
-            _ = await _uow.DanhMucs.GetByIdAsync(request.IdDanhMucCha.Value)
+        {
+            var parent = await _uow.DanhMucs.GetByIdAsync(request.IdDanhMucCha.Value)
                 ?? throw new NotFoundException(nameof(Domain.Entities.DanhMuc), request.IdDanhMucCha.Value);
+            if (parent.IdDanhMucCha.HasValue)
+                throw new DomainException("Chỉ có thể chọn danh mục chính làm danh mục cha.");
+        }
 
         if (request.TrangThai == "HoatDong" && await _uow.DanhMucs.CoDanhMucChaNgungHoatDongAsync(request.IdDanhMucCha))
             throw new DomainException("Không thể hiện danh mục khi danh mục cha đang bị ẩn. Hãy hiện danh mục cha trước.");
@@ -218,4 +231,11 @@ public class DanhMucService : IDanhMucService
     private static DanhMucResponse ToResponse(Domain.Entities.DanhMuc d) => new(
         d.Id, d.IdDanhMucCha, d.TenDanhMuc, d.AnhDanhMuc, d.TrangThai,
         d.DanhMucCons.Select(ToResponse).ToList());
+
+    private static DanhMucResponse ToResponseDangHoatDong(Domain.Entities.DanhMuc d) => new(
+        d.Id, d.IdDanhMucCha, d.TenDanhMuc, d.AnhDanhMuc, d.TrangThai,
+        d.DanhMucCons
+            .Where(child => child.TrangThai == "HoatDong")
+            .Select(ToResponseDangHoatDong)
+            .ToList());
 }

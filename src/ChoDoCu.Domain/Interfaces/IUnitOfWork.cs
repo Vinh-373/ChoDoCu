@@ -21,6 +21,7 @@ public interface IUnitOfWork
     IThanhToanRepository ThanhToans { get; }
     ILichSuTimKiemRepository LichSuTimKiems { get; }
     IBannerRepository Banners { get; }
+    ICauHinhHeThongRepository CauHinhHeThong { get; }
 
     Task<int> SaveChangesAsync();
     Task<T> ExecuteInTransactionAsync<T>(Func<Task<T>> operation);

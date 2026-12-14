@@ -71,7 +71,7 @@ function isQuotaError(message: string): boolean {
 }
 
 export default function usePostForm() {
-  const categories = useFetch(() => danhMucApi.layCay(), []);
+  const categories = useFetch(() => danhMucApi.layCayDangHoatDong(), []);
   const profile = useFetch(() => nguoiDungApi.layHoSo(), []);
   const [step, setStep] = useState(0);
   const [parentId, setParentId] = useState<number | null>(null);

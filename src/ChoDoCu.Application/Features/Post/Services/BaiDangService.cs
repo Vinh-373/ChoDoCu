@@ -212,8 +212,11 @@ public class BaiDangService : IBaiDangService
     {
         await _validator.ValidateAndThrowAsync(request);
 
-        _ = await _uow.DanhMucs.GetByIdAsync(request.IdDanhMuc)
+        var danhMuc = await _uow.DanhMucs.GetByIdAsync(request.IdDanhMuc)
             ?? throw new NotFoundException(nameof(DanhMuc), request.IdDanhMuc);
+        if (danhMuc.TrangThai != "HoatDong"
+            || await _uow.DanhMucs.CoDanhMucChaNgungHoatDongAsync(danhMuc.IdDanhMucCha))
+            throw new DomainException("Danh mục đã chọn hiện không hoạt động. Vui lòng chọn danh mục đang hoạt động.");
         var thanhPho = await _uow.ThanhPhos.GetByIdAsync(request.IdThanhPho)
             ?? throw new NotFoundException(nameof(ThanhPho), request.IdThanhPho);
 

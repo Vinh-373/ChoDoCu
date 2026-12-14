@@ -3,6 +3,7 @@ import type { DanhMuc, DanhMucThuocTinh } from "../types";
 
 export const danhMucApi = {
   layCay: () => client.get<DanhMuc[]>("/danh-muc").then((r) => r.data),
+  layCayDangHoatDong: () => client.get<DanhMuc[]>("/danh-muc/dang-hoat-dong").then((r) => r.data),
   danhSachQuanTri: () => client.get<DanhMuc[]>("/danh-muc/admin/danh-sach").then((r) => r.data),
   tongSo: () => client.get<number>("/danh-muc/admin/tong-so").then((r) => r.data),
   soDangHoatDong: () => client.get<number>("/danh-muc/admin/dang-hoat-dong").then((r) => r.data),
