@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { nguoiDungApi } from "../../api/nguoiDung";
+import AvatarEditor from "../../components/account/AvatarEditor";
 import { Card, SectionTitle, TextArea, TextInput } from "../../components/account/FormControls";
 import FormAlert from "../../components/auth/FormAlert";
 import MaterialIcon from "../../components/common/MaterialIcon";
@@ -84,6 +85,7 @@ export default function AdminProfilePage() {
       {error && <FormAlert message={`Chưa tải được hồ sơ từ máy chủ (${error}). Bạn vẫn có thể cập nhật họ tên.`} />}
       <form onSubmit={submit} className="admin-profile-form">
         <Card className="admin-profile-card"><SectionTitle icon="person">Thông tin cá nhân</SectionTitle>
+          <AvatarEditor profile={saved} onSaved={(anhNguoiDung) => setSaved((prev) => ({ ...prev, anhNguoiDung }))} />
           <div className="admin-profile-fields">
             <TextInput id="admin-profile-name" label="Họ và tên" required value={form.hoTen} onChange={(event) => set("hoTen", event.target.value)} autoComplete="name" />
             <TextInput id="admin-profile-phone" label="Số điện thoại" value={saved.soDienThoai ?? ""} readOnly placeholder="Chưa có số điện thoại" />

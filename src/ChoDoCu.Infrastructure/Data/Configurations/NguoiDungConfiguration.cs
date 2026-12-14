@@ -23,7 +23,8 @@ public class NguoiDungConfiguration : IEntityTypeConfiguration<NguoiDung>
         builder.Property(x => x.TrangThai).HasConversion<string>().HasMaxLength(50);
 
         builder.HasIndex(x => x.Email).IsUnique();
-        builder.HasIndex(x => x.SoDienThoai).IsUnique();
+        // Tài khoản Google chưa có số điện thoại lưu chuỗi rỗng: chỉ bắt buộc duy nhất với số đã nhập.
+        builder.HasIndex(x => x.SoDienThoai).IsUnique().HasFilter("[soDienThoai] <> N''");
         builder.HasIndex(x => x.UserName).IsUnique().HasFilter("[userName] IS NOT NULL");
 
         builder.HasOne(x => x.ThanhPho).WithMany()

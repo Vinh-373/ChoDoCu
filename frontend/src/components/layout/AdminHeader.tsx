@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useNotifications } from "../../contexts/NotificationContext";
 import MaterialIcon from "../common/MaterialIcon";
+import UserAvatar from "../common/UserAvatar";
 import AdminFunctionSearch from "./AdminFunctionSearch";
 import Logo from "./Logo";
 
@@ -27,7 +28,7 @@ export default function AdminHeader() {
           <div className={`admin-topbar-account admin-account-menu${accountMenuOpen ? " is-hovered" : ""}`} onMouseEnter={() => setAccountMenuOpen(true)} onMouseLeave={() => setAccountMenuOpen(false)}>
             <button type="button" className="admin-account-trigger" aria-label="Tài khoản quản trị" aria-haspopup="menu" aria-expanded={accountMenuOpen}>
               <span className="admin-account-identity"><b>{user?.hoTen ?? "Tài khoản"}</b><small>{user?.role === "Admin" ? "Quản trị viên" : "Nhân viên"}</small></span>
-              <span className="admin-account-avatar">{user?.hoTen.trim().charAt(0).toUpperCase() || "?"}</span>
+              <span className="admin-account-avatar"><UserAvatar name={user?.hoTen} src={user?.anhNguoiDung} /></span>
             </button>
             <div className="admin-account-popover" role="menu">
               <div className="admin-account-popover-heading"><b>{user?.hoTen ?? "Tài khoản"}</b><small>{user?.role === "Admin" ? "Quản trị viên" : "Nhân viên"}</small></div>

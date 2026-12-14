@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { authApi } from "../api/auth";
+import { nguoiDungApi } from "../api/nguoiDung";
 import { AUTH_EXPIRED_EVENT, TOKEN_KEY, USER_KEY } from "../api/client";
 import type { AuthResponse, DangKyRequest, DangNhapRequest } from "../types";
 import { useToast } from "./ToastContext";
@@ -86,6 +87,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
   }, [logout, toast]);
+
+  // Phiên lưu từ trước khi có trường ảnh: lấy ảnh đại diện từ hồ sơ một lần.
+  const token = user?.token;
+  const thieuAnh = !!user && user.anhNguoiDung === undefined;
+  useEffect(() => {
+    if (!token || !thieuAnh) return;
+    let cancelled = false;
+    nguoiDungApi
+      .layHoSo()
+      .then((hoSo) => {
+        if (!cancelled) updateUser({ anhNguoiDung: hoSo.anhNguoiDung ?? null });
+      })
+      .catch(() => undefined); // không lấy được thì header vẫn hiện chữ cái đầu
+    return () => {
+      cancelled = true;
+    };
+  }, [token, thieuAnh, updateUser]);
 
   const value = useMemo<AuthContextValue>(() => {
     const role = user?.role ?? "";

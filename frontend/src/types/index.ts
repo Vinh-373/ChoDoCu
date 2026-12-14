@@ -9,6 +9,8 @@ export interface AuthResponse {
   role: string;
   roles?: string[];
   permissions?: string[];
+  /** undefined = phiên đăng nhập cũ, chưa biết; null = chưa có ảnh. */
+  anhNguoiDung?: string | null;
 }
 export interface DangNhapRequest {
   email: string;
@@ -51,6 +53,7 @@ export interface HoSoNguoiDung {
   hoTen: string;
   email: string;
   soDienThoai: string | null;
+  anhNguoiDung?: string | null;
   ngaySinh: string | null; // yyyy-MM-dd
   gioiTinh: string | null; // "Nam" | "Nữ" | "Khác" hoặc giá trị khác do BE trả (vd. chưa xác định)
   tenGianHang?: string | null;
@@ -110,7 +113,7 @@ export interface PhanQuyenNguoiDung {
   quyen: QuyenItem[];
 }
 export type CapNhatHoSoRequest = Pick<HoSoNguoiDung, "hoTen" | "soDienThoai" | "ngaySinh"> &
-  Partial<Pick<HoSoNguoiDung, "gioiTinh" | "tenGianHang" | "idThanhPho" | "idPhuongXa" | "diaChiChiTiet" | "gioiThieu">>;
+  Partial<Pick<HoSoNguoiDung, "gioiTinh" | "anhNguoiDung" | "tenGianHang" | "idThanhPho" | "idPhuongXa" | "diaChiChiTiet" | "gioiThieu">>;
 export interface PagedResult<T> {
   items: T[];
   totalCount: number;

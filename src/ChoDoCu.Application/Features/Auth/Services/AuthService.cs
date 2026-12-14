@@ -233,6 +233,7 @@ public class AuthService : IAuthService
     private const string MucDichMaDatLai = "DatLaiMatKhau";
     private const int SoLanNhapMaToiDa = 5;
     private static readonly TimeSpan ThoiGianKhoaNhapMa = TimeSpan.FromMinutes(15);
+    private const string ThongBaoNhapMaBiKhoa = "Bạn đã nhập sai mã quá nhiều lần. Vui lòng thử lại sau 15 phút hoặc yêu cầu mã mới.";
     // Đếm số lần nhập sai mã theo email (trong bộ nhớ của tiến trình; chạy nhiều instance thì chuyển sang cache dùng chung).
     private static readonly ConcurrentDictionary<string, (int SoLan, DateTime HetHan)> NhapSaiMa = new();
 
@@ -310,13 +311,15 @@ public class AuthService : IAuthService
         var ma = (maRaw ?? string.Empty).Trim();
 
         if (DaNhapSaiQuaNhieu(email))
-            return (null, "Bạn đã nhập sai mã quá nhiều lần. Vui lòng thử lại sau 15 phút hoặc yêu cầu mã mới.");
+            return (null, ThongBaoNhapMaBiKhoa);
 
         var nguoiDung = await _userManager.FindByEmailAsync(email);
         if (nguoiDung is null || nguoiDung.TrangThai == TrangThaiNguoiDung.Khoa)
         {
             GhiNhanNhapSai(email);
-            return (null, MaKhongHopLe);
+            return DaNhapSaiQuaNhieu(email)
+                ? (null, ThongBaoNhapMaBiKhoa)
+                : (null, MaKhongHopLe);
         }
 
         var hopLe = ma.Length == 6 &&
@@ -324,7 +327,9 @@ public class AuthService : IAuthService
         if (!hopLe)
         {
             GhiNhanNhapSai(email);
-            return (null, MaKhongHopLe);
+            return DaNhapSaiQuaNhieu(email)
+                ? (null, ThongBaoNhapMaBiKhoa)
+                : (null, MaKhongHopLe);
         }
 
         return (nguoiDung, null);
@@ -345,7 +350,8 @@ public class AuthService : IAuthService
             nd.Email ?? string.Empty,
             roles.FirstOrDefault() ?? AppRoles.User,
             roles,
-            permissions);
+            permissions,
+            nd.AnhNguoiDung);
     }
 
     /// <summary>

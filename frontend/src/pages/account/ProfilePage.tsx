@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { nguoiDungApi } from "../../api/nguoiDung";
 import ChangePhoneDialog from "../../components/account/ChangePhoneDialog";
+import AvatarEditor from "../../components/account/AvatarEditor";
 import AddressFields from "../../components/account/AddressFields";
 import { Card, SectionTitle, TextArea, TextInput } from "../../components/account/FormControls";
 import FormAlert from "../../components/auth/FormAlert";
@@ -107,6 +108,7 @@ export default function ProfilePage() {
 
       <Card className="p-space-xl flex flex-col gap-space-lg">
         <SectionTitle icon="person">1. Thông tin cá nhân</SectionTitle>
+        <AvatarEditor profile={saved} onSaved={(anhNguoiDung) => setSaved((prev) => ({ ...prev, anhNguoiDung }))} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-space-lg">
           <TextInput
             id="ho-ten"
