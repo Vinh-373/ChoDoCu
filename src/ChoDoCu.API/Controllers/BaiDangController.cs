@@ -66,6 +66,8 @@ public class BaiDangController : ControllerBase
     public async Task<IActionResult> GoiY([FromQuery] string? q, [FromQuery] int soLuong = 8)
         => Ok(await _timKiemService.GoiYAsync(q, soLuong));
 
+    [Authorize]
+    [HasPermission(AppPermissions.BaiDangDuyet)]
     [HttpGet("cho-duyet")]
     public async Task<IActionResult> DanhSachChoDuyet(
         [FromQuery] string? keyword,

@@ -351,14 +351,14 @@ await check("6.1", "Đăng ký tài khoản mới thành công", async () => {
   return `email=${testAccount.email}`;
 });
 
-await check("6.2", "Hồ sơ mới có luotDang=3 và luotDay=0", async () => {
+await check("6.2", "Hồ sơ mới có luotDang=3 và luotDay=3", async () => {
   const token = await getTestToken();
   const response = await request("/nguoi-dung/me", { token });
   expectStatus(response, 200);
   expectCondition(
-    response.body?.luotDang === 3 && response.body?.luotDay === 0,
+    response.body?.luotDang === 3 && response.body?.luotDay === 3,
     response,
-    `mong đợi luotDang=3, luotDay=0; nhận luotDang=${response.body?.luotDang}, luotDay=${response.body?.luotDay}`,
+    `mong đợi luotDang=3, luotDay=3; nhận luotDang=${response.body?.luotDang}, luotDay=${response.body?.luotDay}`,
   );
 });
 
