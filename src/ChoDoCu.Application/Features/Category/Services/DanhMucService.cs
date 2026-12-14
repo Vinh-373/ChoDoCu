@@ -123,19 +123,22 @@ public class DanhMucService : IDanhMucService
             throw new DomainException("Danh mục chính không được gán thuộc tính.");
         if (request.IdsThuocTinh is not null) await ValidateAttributeIdsAsync(request.IdsThuocTinh);
 
+        var trangThai = "HoatDong";
         if (request.IdDanhMucCha.HasValue)
         {
             var parent = await _uow.DanhMucs.GetByIdAsync(request.IdDanhMucCha.Value)
                 ?? throw new NotFoundException(nameof(Domain.Entities.DanhMuc), request.IdDanhMucCha.Value);
             if (parent.IdDanhMucCha.HasValue)
                 throw new DomainException("Chỉ có thể chọn danh mục chính làm danh mục cha.");
+            trangThai = parent.TrangThai;
         }
 
         var danhMuc = new Domain.Entities.DanhMuc
         {
             IdDanhMucCha = request.IdDanhMucCha,
             TenDanhMuc = request.TenDanhMuc.Trim(),
-            AnhDanhMuc = request.AnhDanhMuc
+            AnhDanhMuc = request.AnhDanhMuc,
+            TrangThai = trangThai
         };
 
         return await _uow.ExecuteInTransactionAsync(async () =>
